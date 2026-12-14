@@ -18,7 +18,7 @@ import 'connect_camera_banner.dart';
 import 'data/data_settings_page.dart';
 import '../discovery/diagnostics_page.dart';
 import 'sport_presets/sport_presets_page.dart';
-import 'calibration/calibration_page.dart';
+import 'calibration/camera_calibration_page.dart';
 import 'network/network_settings_page.dart';
 import 'streaming/streaming_destinations_page.dart';
 import 'users/users_settings_page.dart';
@@ -105,7 +105,9 @@ class SettingsPage extends ConsumerWidget {
                   label: 'Calibration',
                   sub: 'Camera colour, focus + output tracking',
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CalibrationPage()),
+                    MaterialPageRoute(
+                      builder: (_) => const CameraCalibrationPage(),
+                    ),
                   ),
                 ),
                 const Divider(height: 1, color: T.rule),
@@ -157,35 +159,8 @@ class SettingsPage extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // App section — static info, inline at the bottom
-          WfCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                const _RowItem(
-                  leading: Icon(Icons.palette_outlined),
-                  label: 'Theme',
-                  trailing: Text(
-                    'Dark',
-                    style: TextStyle(color: T.ink2, fontSize: 12),
-                  ),
-                ),
-                const Divider(height: 1, color: T.rule),
-                const _RowItem(
-                  leading: Icon(Icons.lock_outline),
-                  label: 'Permissions',
-                  trailing: Text(
-                    '3 granted',
-                    style: TextStyle(color: T.ink2, fontSize: 12),
-                  ),
-                ),
-                const Divider(height: 1, color: T.rule),
-                // The DB debug browser used to hide behind a long-press here;
-                // it now has a visible row in Settings → Developer.
-                const _AboutRow(),
-              ],
-            ),
-          ),
+          // The DB debug browser now has a visible row in Settings → Developer.
+          const WfCard(padding: EdgeInsets.zero, child: _AboutRow()),
         ],
       ),
     );
