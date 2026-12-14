@@ -1,13 +1,13 @@
 # SST Cam — current-state UI audit (pass 1)
 
-**Scope:** Android emulator, dev flavor with mock camera and seed switch enabled (some lists remained empty). Screenshots on the Design canvas are observations, not redesigns. One canvas row per bottom-navigation tab; subpages and transient states belong to their parent tab. Findings below distinguish what the emulator shows from source-level concerns. No production device, real camera, or alternate form factor was tested in this pass. The emulator exited with SIGSEGV during repeated connection attempts, so connected-camera states and several seeded navigation paths remain **not captured**.
+**Scope:** Android emulator, dev flavor with mock camera and seed switch enabled. Screenshots on the Design canvas are observations, not redesigns. One canvas row per bottom-navigation tab; subpages and transient states belong to their parent tab. Findings distinguish emulator evidence from source-level concerns. No production device, real camera, or alternate form factor was tested. Initial software-rendered emulator attempts exited with SIGSEGV; after the host Intel UHD 630 GPU was passed through, the same mock camera connection and match workflow completed without that crash. The connected preview displayed **WiFi · waiting for frames**, not video frames.
 
 **Canvas:** `design/sst-cam-current-state/design.json` · screenshots in `design/assets/`.
 
 ## Method
 
 - Capture each current screen at the emulator's native viewport and preserve the displayed UI without replacing it with illustration.
-- Trace tab and nested navigation with the app's visible controls. Nineteen PNGs were captured; this is **not exhaustive screen coverage**. A screen not reachable in the mock state is marked *not captured*, not invented.
+- Trace tab and nested navigation with the app's visible controls. The initial 19 PNGs were supplemented with host-GPU captures of connection, populated Teams and the Match workflow. This remains a selected-state board, not a claim of exhaustive screen coverage. Unreachable states are marked *not captured*, not invented.
 - Audit against ui-ux-pro-max priorities: accessibility and touch first, then layout/feedback, information hierarchy and navigation. Findings should cite the screen and the visible or source-level evidence.
 
 ## Cross-screen observations from source (verify visually in captures)
@@ -23,7 +23,9 @@
 - **Visible finding:** “LIVE THUMBNAIL” remains written inside the disconnected placeholder, potentially implying a live feed even though the adjacent status explicitly says DISCONNECTED. This is an interpretation to test with users, not a claim that the camera was live. Connection action is prominent; placeholder dashes are distinct from zero.
 - **Captured:** `design/assets/discovery-scanning.png` — discovery while scanning, two mock cameras found. There is a visible Stop action, per-device Connect buttons, and a three-item help card.
 - **Visible finding:** the help bullets are low-contrast, small copy inside a darker card; test readability against the actual rendered surface. Scanning status and the nearby results are clear, with room for a busy list.
-- **Review focus:** compare connected state for preview controls, status and telemetry; verify tiny status/caption legibility and whether the large blank preview pushes other priorities downward.
+- **Captured:** `design/assets/main-connected-preview.png` — `sst-cam-0001` connected with Preview on, status PREVIEW, Stop preview / Single–Both / Left–Right controls, Open match and Disconnect, and live mock telemetry (Storage, CPU, Temp; Battery remains a dash). Host SurfaceFlinger identified the Mesa Intel UHD 630 OpenGL ES translator; connecting no longer terminated the emulator.
+- **Visible finding:** the preview viewport stays striped with “WiFi · waiting for frames,” even as the status says PREVIEW. This is evidence of preview state and controls, **not** a successful video feed. Three action rows plus a large blank video region dominate the screen; contrast and 30/40dp target concerns remain source-level checks, not measured tap failures.
+- **Review focus:** verify why frames do not arrive on the emulator and whether state wording distinguishes preview requested from preview visible; video transport is outside this design-only pass.
 
 ## Teams
 
@@ -31,7 +33,9 @@
 - **Captured:** `design/assets/teams-empty.png` — unseeded/empty state with search, All sports filter, “No teams yet” messaging, a full-width “+ Add a new team” CTA and a second plus FAB.
 - **Visible finding:** the two simultaneously visible add affordances lead to the same action, so the FAB duplicates the empty-state CTA and increases visual competition. The search/filter remain visible even when there is nothing to search or filter; consider whether they help orientation. This is an observation, not a redesign instruction.
 - **Captured:** `design/assets/teams-add-sheet.png` — Add team sheet with the team name focused and Android keyboard open. The sheet is scrollable, but only its first two labels are visible above the keyboard in this state; verify that the Save action remains discoverable after scrolling.
-- **Review focus:** search clear target (a 16dp `GestureDetector` icon in source), filter density, list hierarchy, team-detail tabs and form labels. Seeded state/detail pending capture.
+- **Captured:** `design/assets/teams-populated.png` — one team after choosing a Coach as active user; `design/assets/teams-roster.png` and `design/assets/teams-stats.png` — roster/stats empty states; `design/assets/teams-roster-populated.png` — player 09 Alex Morgan; `design/assets/teams-stats-populated.png` — season totals and leaderboard after a mock match. Before selecting an active user, creating a team returned `Could not create team: Bad state: No active user` (observed in the app, no screenshot); after the switch, creation succeeded.
+- **Visible finding:** the populated team row says “1 players,” a concrete pluralization issue. Stats progress from “No played matches yet” to totals and leaderboard; the mock data shows `Played 1` with `Record 0–0–0`, which merits a semantics check rather than a presumed calculation bug.
+- **Review focus:** search clear target (a 16dp `GestureDetector` icon in source), filter density, list hierarchy, team-detail tabs and form labels. A past-match detail and wider roster remain outside these captures.
 
 ## Match
 
@@ -39,7 +43,10 @@
 - **Captured:** `design/assets/match-empty.png` — landing with no upcoming matches, search, two filters, a primary Schedule a match CTA, secondary Record a training session action and a plus FAB.
 - **Visible finding:** the plus FAB offers actions already exposed in the empty state, echoing the duplicate-CTA pattern in Teams. The explanation sends users to “Video” and “Teams” for past matches; this is helpful cross-tab wayfinding but long muted body copy.
 - **Captured:** `design/assets/match-create-sheet.png` — plus FAB opens a two-choice bottom sheet for Training session or Match. The same choices remain visible, dimmed, on the empty landing behind it, confirming redundant entry points in this state.
-- **Review focus:** whether setup distinguishes reversible configuration from a live session, recording/streaming state clarity, clock/score hierarchy and safe destructive actions. A screenshot cannot prove the lifecycle; no real recording should be initiated merely for audit. Seeded setup/session pending capture.
+- **Captured:** `design/assets/match-populated.png` — upcoming match list; `design/assets/match-setup.png` — home/away, format, record/stream quality and destination; `design/assets/match-session-ready.png` — ready-to-kickoff session; `design/assets/match-kickoff-sheet.png` — Start recording on, Start streaming off, separate Start match confirmation; `design/assets/match-session-running.png` — REC and ticking timer; `design/assets/match-running-event.png` — saved Foul in event log.
+- **Visible finding:** setup → ready → kickoff are distinct phases. Running UI has two visually similar Pause actions, for timer and recording respectively, so their labels depend on nearby section headings. The screenshot demonstrates mock recording status but not real camera footage; the preview still says “WiFi · waiting for frames.”
+- **Captured:** `design/assets/match-mark-event-sheet.png` — Step 1 chooses event type; `design/assets/match-mark-event-team.png` — Step 2 chooses team and optional jersey; `design/assets/match-end-sheet.png` — End match confirmation with an “Also stop recording” choice. A Foul was saved and displayed with timestamp and Edit, then the mock match was ended and recording reported saved.
+- **Review focus:** keyboard/focus behavior in event sheets, clarity of timer vs recording controls, and preservation of post-game recording intent. Screenshots do not establish data durability or live network behavior.
 
 ## Video / Library
 
@@ -69,4 +76,4 @@
 
 ## Boundaries and next pass
 
-This is an evidence board, not a proposal. **Not captured:** connected Main/preview/telemetry, live Match setup/session, populated Teams/detail/roster/matches/stats, seeded Sport setups, lower Settings index, camera-dependent Network/Calibration/Diagnostics, and any flows requiring a real camera. The emulator SIGSEGV during mock connect interrupted capture; see the open capture-scope decision in Progress. Any redesign variants, behavior change, or implementation are deferred until the user's comments on this pass.
+This is an evidence board, not a proposal. The requested connected Main, Match setup/running/event/end sheets and populated Teams list/roster/stats are now captured on the host-GPU emulator. **Still not established:** actual WiFi preview frames, real-camera behavior, every transient state, populated Sport setups and connected Network/Calibration/Diagnostics. One app process returned to Android Home after the mock match ended; relaunch succeeded, and the emulator itself remained running—this was not the earlier emulator SIGSEGV. The mock data created for capture was not published as user data. Any redesign variants, behavior change, or implementation are deferred until the user's canvas comments on this pass.
