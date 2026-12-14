@@ -37,8 +37,7 @@ class SportPresetsPage extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 32),
                 child: WfNote(
-                  'No sport setups yet. Tap + to add one — saved setups can '
-                  'be picked when scheduling a match.',
+                  'No sport setups yet. Add one to use when scheduling a match.',
                 ),
               ),
             );
@@ -51,8 +50,9 @@ class SportPresetsPage extends ConsumerWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
+        label: const Text('Add sport setup'),
         onPressed: () => _onAdd(context, ref),
         backgroundColor: T.accent,
         foregroundColor: T.accentInk,
@@ -60,7 +60,7 @@ class SportPresetsPage extends ConsumerWidget {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(4)),
         ),
-        child: const Icon(Icons.add, size: 28),
+        icon: const Icon(Icons.add, size: 24),
       ),
     );
   }

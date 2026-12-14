@@ -85,8 +85,8 @@ void main() {
     );
     expect(_tileValue(tester, 'Camera 0'), 'OK');
     expect(_tileValue(tester, 'Camera 1'), 'OK');
-    expect(_tileValue(tester, 'Mic 0'), 'Offline');
-    expect(_tileValue(tester, 'Mic 1'), 'Offline');
+    expect(_tileValue(tester, 'Mic 0'), 'Not supported');
+    expect(_tileValue(tester, 'Mic 1'), 'Not supported');
   });
 
   testWidgets('disconnected → camera tiles render "—" (unreported), '
@@ -96,8 +96,8 @@ void main() {
     expect(_tileValue(tester, 'Camera 1'), '—');
     expect(find.text('OK'), findsNothing);
     // Mic placeholders are connection-independent.
-    expect(_tileValue(tester, 'Mic 0'), 'Offline');
-    expect(_tileValue(tester, 'Mic 1'), 'Offline');
+    expect(_tileValue(tester, 'Mic 0'), 'Not supported');
+    expect(_tileValue(tester, 'Mic 1'), 'Not supported');
   });
 
   testWidgets('one camera down → that tile Down, the other stays OK', (

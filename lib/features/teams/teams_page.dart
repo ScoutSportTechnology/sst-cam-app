@@ -43,11 +43,13 @@ class TeamsPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: _SearchField(),
-          ),
-          const SizedBox(height: 32, child: _TeamsFilterBar()),
+          if (teamsAsync.valueOrNull?.isNotEmpty ?? false) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
+              child: _SearchField(),
+            ),
+            const SizedBox(height: 32, child: _TeamsFilterBar()),
+          ],
           teamsAsync.when(
             loading: () => const Expanded(
               child: Center(child: CircularProgressIndicator()),
@@ -76,17 +78,20 @@ class TeamsPage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        onPressed: () => _showAddTeamSheet(context, ref),
-        backgroundColor: T.accent,
-        foregroundColor: T.accentInk,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(4)),
-        ),
-        child: const Icon(Icons.add, size: 28),
-      ),
+      // Decision: the empty state owns Add; the FAB serves populated lists.
+      floatingActionButton: (teamsAsync.valueOrNull?.isNotEmpty ?? false)
+          ? FloatingActionButton(
+              heroTag: null,
+              onPressed: () => _showAddTeamSheet(context, ref),
+              backgroundColor: T.accent,
+              foregroundColor: T.accentInk,
+              elevation: 0,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(4)),
+              ),
+              child: const Icon(Icons.add, size: 28),
+            )
+          : null,
     );
   }
 
@@ -490,7 +495,7 @@ class _TeamRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${team.roster.length} players · ${team.sport}',
+                        '${team.roster.length} ${team.roster.length == 1 ? 'player' : 'players'} · ${team.sport}',
                         style: const TextStyle(fontSize: 11, color: T.ink2),
                       ),
                     ],

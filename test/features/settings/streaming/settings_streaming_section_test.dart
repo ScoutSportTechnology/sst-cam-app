@@ -46,16 +46,19 @@ void main() {
   }
 
   group('Empty state', () {
-    testWidgets('with no destinations under user-1, shows the empty note', (
-      tester,
-    ) async {
+    testWidgets('empty state names add action and opens form', (tester) async {
       await tester.pumpWidget(buildHarness());
       await tester.pumpAndSettle();
 
       expect(
-        find.text('No streaming destinations yet. Tap + to add one.'),
+        find.text('No streaming destinations yet. Add one to stream a match.'),
         findsOneWidget,
       );
+      expect(find.text('Add destination'), findsOneWidget);
+      await tester.tap(find.text('Add destination'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add destination'), findsAtLeastNWidgets(1));
+      expect(find.byKey(const Key('streaming-name-field')), findsOneWidget);
     });
   });
 
@@ -201,7 +204,7 @@ void main() {
 
       expect(find.text('My YouTube'), findsNothing);
       expect(
-        find.text('No streaming destinations yet. Tap + to add one.'),
+        find.text('No streaming destinations yet. Add one to stream a match.'),
         findsOneWidget,
       );
     });
@@ -320,7 +323,7 @@ void main() {
 
       expect(find.text('My YouTube'), findsNothing);
       expect(
-        find.text('No streaming destinations yet. Tap + to add one.'),
+        find.text('No streaming destinations yet. Add one to stream a match.'),
         findsOneWidget,
       );
     });

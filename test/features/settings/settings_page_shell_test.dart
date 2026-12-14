@@ -95,6 +95,12 @@ void main() {
 
         // Connect-camera banner replaces the camera card.
         expect(find.text('No camera connected'), findsOneWidget);
+        expect(
+          find.text(
+            'Connect a camera to access camera settings. You can still manage users, sport setups, and streaming destinations.',
+          ),
+          findsOneWidget,
+        );
         expect(find.text('Connect camera'), findsOneWidget);
 
         // The real camera card is NOT present (only shown when connected).
@@ -194,44 +200,47 @@ void main() {
   });
 
   group('Settings shell — connection-state transition', () {
-    testWidgets(
-      'connected → disconnected re-renders to the empty state without '
-      'crashing',
-      (tester) async {
-        final mock = _newMock();
-        addTearDown(mock.dispose);
+    testWidgets('connected → disconnected re-renders to the empty state without '
+        'crashing', (tester) async {
+      final mock = _newMock();
+      addTearDown(mock.dispose);
 
-        // Use a controllable stream for the connection state so we can flip
-        // it from connected → disconnected without going through the real
-        // mock connect path (which starts Timer.periodic for telemetry).
-        final controller = StreamController<CameraConnectionState>.broadcast();
-        addTearDown(controller.close);
+      // Use a controllable stream for the connection state so we can flip
+      // it from connected → disconnected without going through the real
+      // mock connect path (which starts Timer.periodic for telemetry).
+      final controller = StreamController<CameraConnectionState>.broadcast();
+      addTearDown(controller.close);
 
-        await tester.pumpWidget(
-          buildHarness(
-            service: mock,
-            activeCameraId: _kFakeDeviceId,
-            connectionController: controller,
-          ),
-        );
+      await tester.pumpWidget(
+        buildHarness(
+          service: mock,
+          activeCameraId: _kFakeDeviceId,
+          connectionController: controller,
+        ),
+      );
 
-        // Emit connected; the page should render the populated layout
-        // with the U7 camera card.
-        controller.add(CameraConnectionState.connected);
-        await tester.pumpAndSettle();
-        expect(find.text('Connected camera'), findsOneWidget);
-        expect(find.text('No camera connected'), findsNothing);
+      // Emit connected; the page should render the populated layout
+      // with the U7 camera card.
+      controller.add(CameraConnectionState.connected);
+      await tester.pumpAndSettle();
+      expect(find.text('Connected camera'), findsOneWidget);
+      expect(find.text('No camera connected'), findsNothing);
 
-        // Emit disconnected; camera card replaced by banner; DB sections stay.
-        controller.add(CameraConnectionState.disconnected);
-        await tester.pumpAndSettle();
-        expect(find.text('No camera connected'), findsOneWidget);
-        expect(find.text('Connect camera'), findsOneWidget);
-        expect(find.text('Connected camera'), findsNothing);
-        // Users section still present (DB-backed, no connection needed).
-        expect(find.text('Users'), findsAtLeastNWidgets(1));
-      },
-    );
+      // Emit disconnected; camera card replaced by banner; DB sections stay.
+      controller.add(CameraConnectionState.disconnected);
+      await tester.pumpAndSettle();
+      expect(find.text('No camera connected'), findsOneWidget);
+      expect(
+        find.text(
+          'Connect a camera to access camera settings. You can still manage users, sport setups, and streaming destinations.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Connect camera'), findsOneWidget);
+      expect(find.text('Connected camera'), findsNothing);
+      // Users section still present (DB-backed, no connection needed).
+      expect(find.text('Users'), findsAtLeastNWidgets(1));
+    });
   });
 
   group('Settings shell — empty-state CTA navigation', () {

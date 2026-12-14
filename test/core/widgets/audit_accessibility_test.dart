@@ -9,6 +9,7 @@ import 'package:sst_cam_app/core/widgets/output_camera_toggle.dart';
 import 'package:sst_cam_app/core/widgets/preview_layout_toggle.dart';
 import 'package:sst_cam_app/core/widgets/wf_filter_bar.dart';
 import 'package:sst_cam_app/core/widgets/wf_button.dart';
+import 'package:sst_cam_app/core/widgets/wf_card.dart';
 
 void main() {
   test(
@@ -41,6 +42,52 @@ void main() {
       }
     },
   );
+
+  testWidgets('disabled primary action remains readable without a tap action', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: WfButton(label: 'Saving…', variant: WfButtonVariant.primary),
+        ),
+      ),
+    );
+    final text = find.text('Saving…');
+    expect(tester.widget<Text>(text).style!.color, T.accentInk);
+    expect(
+      tester
+          .widget<Opacity>(
+            find.ancestor(of: text, matching: find.byType(Opacity)).first,
+          )
+          .opacity,
+      greaterThanOrEqualTo(0.75),
+    );
+    expect(find.byType(InkWell).evaluate().single.widget, isA<InkWell>());
+    expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
+    handle.dispose();
+  });
+
+  testWidgets('section labels and notes remain at least 12sp', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [WfSection('Telemetry'), WfNote('One camera at a time')],
+          ),
+        ),
+      ),
+    );
+    expect(
+      tester.widget<Text>(find.text('Telemetry')).style!.fontSize,
+      greaterThanOrEqualTo(12),
+    );
+    expect(
+      tester.widget<Text>(find.text('One camera at a time')).style!.fontSize,
+      greaterThanOrEqualTo(12),
+    );
+  });
 
   testWidgets('shared selectors have names, selected state and 48dp targets', (
     tester,

@@ -95,6 +95,35 @@ void main() {
   });
 
   group('Match landing filter chips', () {
+    testWidgets(
+      'empty landing points to Library and avoids duplicate add FAB',
+      (tester) async {
+        final mock = _newMock();
+        addTearDown(mock.dispose);
+        await db.value.delete(db.value.teamMatchesTable).go();
+        await tester.pumpWidget(_buildHarness(db, mock));
+        await _pumpLanding(tester);
+        expect(find.text('Schedule a match'), findsOneWidget);
+        expect(find.text('Record a training session'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'Past matches are in the Library and Teams tabs.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byType(FloatingActionButton), findsNothing);
+      },
+    );
+
+    testWidgets('populated landing retains the add chooser FAB', (
+      tester,
+    ) async {
+      final mock = _newMock();
+      addTearDown(mock.dispose);
+      await tester.pumpWidget(_buildHarness(db, mock));
+      await _pumpLanding(tester);
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+    });
     testWidgets('1. All matches from different sports visible initially', (
       tester,
     ) async {

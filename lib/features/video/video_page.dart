@@ -286,7 +286,7 @@ class _MatchCard extends ConsumerWidget {
                   const SizedBox(width: 48, height: 16),
               data: (onDevice) => onDevice
                   ? const WfChip(label: 'On device', active: true)
-                  : const SizedBox.shrink(),
+                  : const WfChip(label: 'Not downloaded'),
             ),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right, color: T.ink3, size: 18),

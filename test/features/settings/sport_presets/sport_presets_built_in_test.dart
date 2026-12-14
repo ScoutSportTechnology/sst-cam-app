@@ -50,6 +50,12 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('empty custom setups offer a named add action', (tester) async {
+    await tester.pumpWidget(buildHarness());
+    await tester.pumpAndSettle();
+    expect(find.text('Add sport setup'), findsOneWidget);
+  });
+
   group('Built-in row treatment (AE5)', () {
     testWidgets('Soccer · Standard and Soccer · Youth (U14) render at the top '
         'of the Soccer group with no edit/delete affordance; a custom soccer '

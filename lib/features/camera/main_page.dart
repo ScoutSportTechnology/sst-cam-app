@@ -142,10 +142,21 @@ class _HeroCameraCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Video surface — buttons are in the action row below, not overlaid.
+          // Keep the preview secondary to the camera's primary match action.
+          if (connected)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+              child: WfButton(
+                label: 'Open match',
+                variant: WfButtonVariant.primary,
+                full: true,
+                onPressed: () => ref.read(activeTabProvider.notifier).state = 2,
+              ),
+            ),
           LivePreviewView(
             deviceId: deviceId,
-            label: 'LIVE THUMBNAIL',
+            label: connected ? 'PREVIEW' : 'NO CAMERA',
+            height: connected ? 160 : null,
             showButtons: false,
             paused: !onMainTab || modalPreview,
           ),
@@ -217,37 +228,15 @@ class _HeroCameraCard extends ConsumerWidget {
                     OutputCameraToggle(deviceId: deviceId, full: true),
                   ],
                   const SizedBox(height: 8),
-                  // Open match + Disconnect share one row (were two stacked
-                  // full-width buttons) to keep the hero card inside the phone
-                  // viewport without scrolling. Match is tab index 2; the shell
-                  // is a NavigationBar + IndexedStack driven by activeTabProvider
-                  // (no DefaultTabController, so maybeOf() would return null).
-                  Row(
-                    children: [
-                      Expanded(
-                        child: WfButton(
-                          label: 'Open match',
-                          variant: WfButtonVariant.primary,
-                          full: true,
-                          onPressed: () =>
-                              ref.read(activeTabProvider.notifier).state = 2,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: WfButton(
-                          label: 'Disconnect',
-                          variant: WfButtonVariant.danger,
-                          full: true,
-                          // Manual disconnect goes through the reconnect
-                          // controller so the auto-reconnect loop never
-                          // treats it as an unexpected drop (U6).
-                          onPressed: () => ref
-                              .read(reconnectControllerProvider.notifier)
-                              .manualDisconnect(deviceId!),
-                        ),
-                      ),
-                    ],
+                  WfButton(
+                    label: 'Disconnect',
+                    variant: WfButtonVariant.text,
+                    full: true,
+                    // Manual disconnect goes through the reconnect controller
+                    // so the loop never treats it as an unexpected drop (U6).
+                    onPressed: () => ref
+                        .read(reconnectControllerProvider.notifier)
+                        .manualDisconnect(deviceId!),
                   ),
                 ] else
                   WfButton(

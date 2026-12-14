@@ -89,17 +89,20 @@ class LandingScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        onPressed: () => _chooseAdd(context, ref),
-        backgroundColor: T.accent,
-        foregroundColor: T.accentInk,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(4)),
-        ),
-        child: const Icon(Icons.add, size: 28),
-      ),
+      floatingActionButton: (async.valueOrNull?.isNotEmpty ?? false)
+          ? FloatingActionButton(
+              heroTag: null,
+              tooltip: 'Add a match or training session',
+              onPressed: () => _chooseAdd(context, ref),
+              backgroundColor: T.accent,
+              foregroundColor: T.accentInk,
+              elevation: 0,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(4)),
+              ),
+              child: const Icon(Icons.add, size: 28),
+            )
+          : null,
     );
   }
 
@@ -580,7 +583,7 @@ class _NoUpcomingState extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'Schedule a match to set it up and run it from this tab. '
-              'Past matches are in the Video and Teams tabs.',
+              'Past matches are in the Library and Teams tabs.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: T.ink2, height: 1.4),
             ),

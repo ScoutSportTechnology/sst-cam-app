@@ -143,8 +143,8 @@ class SessionBottomControls extends StatelessWidget {
                   value: state.clockText,
                   body: WfButton(
                     label: state.timer == MatchTimer.running
-                        ? 'Pause'
-                        : 'Resume',
+                        ? 'Pause timer'
+                        : 'Resume timer',
                     size: WfButtonSize.sm,
                     leading: state.timer == MatchTimer.running
                         ? const _PauseGlyph()
@@ -172,9 +172,9 @@ class SessionBottomControls extends StatelessWidget {
                     label: isFinalizing
                         ? 'Saving…'
                         : state.rec == RecState.recording
-                        ? 'Pause'
+                        ? 'Pause recording'
                         : state.rec == RecState.paused
-                        ? 'Resume'
+                        ? 'Resume recording'
                         : 'Record',
                     size: WfButtonSize.sm,
                     leading: state.rec == RecState.recording
@@ -244,7 +244,7 @@ class _ControlGroup extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: labelColor,
                   letterSpacing: 0.6,
@@ -256,7 +256,7 @@ class _ControlGroup extends StatelessWidget {
                   value,
                   style: const TextStyle(
                     fontFamily: T.mono,
-                    fontSize: 11,
+                    fontSize: 12,
                     color: T.ink2,
                   ),
                 ),

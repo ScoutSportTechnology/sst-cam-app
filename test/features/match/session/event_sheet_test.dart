@@ -138,15 +138,19 @@ void main() {
           ),
         ),
       );
+      expect(find.text('Step 1 of 2 · Choose event'), findsOneWidget);
       await tester.tap(find.text('Goal'));
       await tester.pump();
       await tester.tap(find.text('Next'));
       await tester.pump();
+      expect(find.text('Step 2 of 2 · Team and jersey'), findsOneWidget);
       await tester.tap(find.text('AWAY'));
       await tester.pump(const Duration(milliseconds: 300));
       final digit = find.bySemanticsLabel('Digit 1');
       expect(digit, findsOneWidget);
       expect(tester.getSize(digit).height, greaterThanOrEqualTo(48));
+      expect(find.byIcon(Icons.backspace_outlined), findsOneWidget);
+      expect(find.text('⌫'), findsNothing);
       expect(
         tester.getSemantics(digit),
         matchesSemantics(label: 'Digit 1', isButton: true, hasTapAction: true),

@@ -40,7 +40,7 @@ class StreamingDestinationsPage extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 32),
                 child: WfNote(
-                  'No streaming destinations yet. Tap + to add one.',
+                  'No streaming destinations yet. Add one to stream a match.',
                 ),
               ),
             );
@@ -70,8 +70,9 @@ class StreamingDestinationsPage extends ConsumerWidget {
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
+        label: const Text('Add destination'),
         onPressed: () => _onAdd(context, ref),
         backgroundColor: T.accent,
         foregroundColor: T.accentInk,
@@ -79,7 +80,7 @@ class StreamingDestinationsPage extends ConsumerWidget {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(4)),
         ),
-        child: const Icon(Icons.add, size: 28),
+        icon: const Icon(Icons.add, size: 24),
       ),
     );
   }

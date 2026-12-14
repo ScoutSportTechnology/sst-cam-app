@@ -415,7 +415,7 @@ class _EventSheetState extends ConsumerState<EventSheet> {
                 Text(
                   header,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: T.ink2,
                     fontWeight: FontWeight.w600,
                   ),
@@ -451,9 +451,13 @@ class _StepHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          'Step ${step + 1} of 2',
-          style: const TextStyle(fontSize: 12, color: T.ink2),
+        Flexible(
+          child: Text(
+            step == 0
+                ? 'Step 1 of 2 · Choose event'
+                : 'Step 2 of 2 · Team and jersey',
+            style: const TextStyle(fontSize: 12, color: T.ink2),
+          ),
         ),
         const SizedBox(width: 8),
         const Expanded(child: Divider(color: T.rule, height: 1)),
@@ -499,15 +503,17 @@ class _NumberPad extends StatelessWidget {
                   color: T.surface,
                 ),
                 alignment: Alignment.center,
-                child: Text(
-                  k,
-                  style: const TextStyle(
-                    fontFamily: T.mono,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: T.ink,
-                  ),
-                ),
+                child: k == '⌫'
+                    ? const Icon(Icons.backspace_outlined, color: T.ink)
+                    : Text(
+                        k,
+                        style: const TextStyle(
+                          fontFamily: T.mono,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: T.ink,
+                        ),
+                      ),
               ),
             ),
           ),

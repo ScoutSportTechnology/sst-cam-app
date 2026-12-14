@@ -374,7 +374,7 @@ class _Player extends StatelessWidget {
             child: WfButton(
               label: retrievalLocked
                   ? 'Unavailable during live session'
-                  : 'Download to watch',
+                  : 'Choose download to watch',
               variant: WfButtonVariant.primary,
               leading: const Icon(Icons.download, size: 15, color: T.accentInk),
               onPressed: retrievalLocked ? null : onDownload,
@@ -686,13 +686,10 @@ class _Footer extends StatelessWidget {
         label: retrievalLocked
             ? 'Unavailable during live session'
             : (selectedCount > 0
-                  ? 'Download · $selectedCount clips'
-                  : 'Download · options'),
-        variant: WfButtonVariant.primary,
-        leading: const Text(
-          '↓',
-          style: TextStyle(color: T.accentInk, fontWeight: FontWeight.w700),
-        ),
+                  ? 'Download options · $selectedCount clip${selectedCount == 1 ? '' : 's'}'
+                  : 'Download options'),
+        variant: WfButtonVariant.outline,
+        leading: const Icon(Icons.download, size: 18, color: T.ink),
         onPressed: retrievalLocked ? null : onDownload,
       ),
     );

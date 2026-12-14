@@ -74,7 +74,7 @@ class WfButton extends StatelessWidget {
     );
 
     return Opacity(
-      opacity: disabled ? 0.5 : 1,
+      opacity: disabled ? 0.8 : 1,
       child: Material(
         color: bg,
         type: MaterialType.button,

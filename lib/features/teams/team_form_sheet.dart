@@ -18,9 +18,9 @@ Future<TeamDraft?> showTeamFormSheet(
     context: context,
     backgroundColor: T.bg,
     isScrollControlled: true,
-    builder: (_) => Padding(
+    builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
       child: _TeamForm(existing: existing),
     ),

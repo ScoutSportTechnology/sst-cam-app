@@ -185,15 +185,26 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
                   Text(
                     "Can't see your camera?",
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                       color: T.ink,
                     ),
                   ),
+                  SizedBox(height: 8),
+                  WfNote(
+                    '• Power on the Jetson and wait ~10s for advertising',
+                    style: TextStyle(fontSize: 14, color: T.ink2),
+                  ),
                   SizedBox(height: 6),
-                  WfNote('• Power on the Jetson and wait ~10s for advertising'),
-                  WfNote('• Check Bluetooth permission for this app'),
-                  WfNote('• Stay within ~10 m line-of-sight'),
+                  WfNote(
+                    '• Check Bluetooth permission for this app',
+                    style: TextStyle(fontSize: 14, color: T.ink2),
+                  ),
+                  SizedBox(height: 6),
+                  WfNote(
+                    '• Stay within ~10 m line-of-sight',
+                    style: TextStyle(fontSize: 14, color: T.ink2),
+                  ),
                 ],
               ),
             ),
