@@ -1,0 +1,58 @@
+title: App release promotion
+isolation: { mode: worktree, submodules: all, base: development }
+inputs:
+  version: { type: string, required: true, description: X.Y.Z for release/X.Y.Z }
+steps:
+  - id: approve_freeze
+    gate:
+      question: "Raul: freeze the app at {{ playbook.inputs.version }} from development, after the matching proto and firmware release branches exist? This creates the app release branch via GitHub API."
+      choices:
+        approved: { label: Freeze, comment: required }
+        rejected: { label: Hold, comment: required }
+    on: { rejected: end }
+  - id: cut_beta
+    needs: [approve_freeze]
+    role:
+      name: builder
+      prompt: |
+        Follow sst-cam-git-flow: verify the version, the single-release-branch rule and matching
+        proto/app/firmware pins, then use GitHub API to create this app's
+        release/{{ inputs.version }} from development after the proto release branch exists.
+        Do not change other repos, hand-tag releases or push protected branches.
+        Existing release.yml produces beta. Report this app's Actions result.
+        Never merge main, bypass rulesets, or use --admin.
+    inputs: [version]
+  - id: hardware_signoff
+    needs: [cut_beta]
+    gate:
+      question: "Raul: has the latest beta of {{ playbook.inputs.version }} passed the real Jetson and app end-to-end hardware test? Only a confirmed result permits rc dispatch."
+      choices:
+        approved: { label: Hardware passed, comment: required }
+        rejected: { label: Hold release, comment: required }
+    on: { rejected: end }
+  - id: promote_rc
+    needs: [hardware_signoff]
+    role:
+      name: builder
+      prompt: |
+        Dispatch this app's existing release.yml with to=rc on release/{{ inputs.version }}
+        after Raul's hardware signoff. Wait for the rc workflow; do not create tags by hand.
+    inputs: [version]
+  - id: promotion_pr
+    needs: [promote_rc]
+    role:
+      name: builder
+      prompt: |
+        Open this app's release/{{ inputs.version }} -> main promotion PR.
+        Confirm one required approval and green required checks. Do not merge to main.
+        Main merges require Raul's chat approval and a human-controlled merge outside this playbook;
+        follow-up main -> development is also a human-controlled branch-to-branch PR.
+    inputs: [version]
+  - id: approve_main
+    needs: [promotion_pr]
+    gate:
+      question: "Raul: approve this app promotion PR to main in chat? This playbook stops here; the main merge and later main-to-development sync remain human-controlled."
+      choices:
+        approved: { label: Approved in chat, comment: required }
+        rejected: { label: Hold, comment: required }
+    on: { rejected: end }

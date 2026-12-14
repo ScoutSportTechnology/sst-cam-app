@@ -1,0 +1,8 @@
+agent: { provider: opencode, model: omniroute/models-high }
+manager: { provider: opencode, model: omniroute/models-high }
+isolation: { mode: worktree, submodules: all, base: development }
+workspace: { archive: on_end, keep_failed: true }
+permissions: { on_request: escalate }
+timeout: 2h
+# The Sidekick may record a gate answer that Raul gives it in its chat (resume_gate); see sidekick/instructions.md.
+gates: { on_behalf: allow }
