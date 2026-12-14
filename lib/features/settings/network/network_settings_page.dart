@@ -15,6 +15,7 @@ import '../../../core/widgets/wf_button.dart';
 import '../../../core/wifi/wifi_handoff.dart' show previewProbeProvider;
 import '../../../core/wifi/wifi_providers.dart' show wifiServiceProvider;
 import '../../camera/camera_state.dart' show activeCameraIdProvider;
+import '../../discovery/discovery_page.dart';
 import 'lan_reachability_gate.dart';
 
 /// Settings → Network. Two distinct affordances:
@@ -685,12 +686,24 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     if (deviceId == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Network')),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Connect to a camera to configure its network.',
-              textAlign: TextAlign.center,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Connect to a camera to configure its network.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                WfButton(
+                  label: 'Connect camera',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DiscoveryPage()),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1125,7 +1138,7 @@ class _FriendlyBanner extends StatelessWidget {
                         status.debugDetail!,
                         style: const TextStyle(
                           fontFamily: T.mono,
-                          fontSize: 11,
+                          fontSize: 12,
                           color: T.ink2,
                         ),
                       ),

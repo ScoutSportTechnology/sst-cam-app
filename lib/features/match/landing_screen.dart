@@ -430,7 +430,7 @@ Future<TeamRecord?> _pickTeam(BuildContext context, List<TeamRecord> teams) {
                             Text(
                               t.sport,
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: 12,
                                 color: T.ink2,
                               ),
                             ),
@@ -523,7 +523,7 @@ class _UpcomingRow extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${m.date} · $format',
-                      style: const TextStyle(fontSize: 11, color: T.ink2),
+                      style: const TextStyle(fontSize: 12, color: T.ink2),
                     ),
                   ],
                 ),
@@ -640,7 +640,7 @@ class _LandingNoticeBanner extends ConsumerWidget {
             child: Text(
               notice,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: T.ink2,
               ),

@@ -273,7 +273,7 @@ class _MatchCard extends ConsumerWidget {
                     match.result.isEmpty
                         ? '${match.date} · Upcoming'
                         : '${match.date} · ${match.result}',
-                    style: const TextStyle(fontSize: 11, color: T.ink2),
+                    style: const TextStyle(fontSize: 12, color: T.ink2),
                   ),
                 ],
               ),

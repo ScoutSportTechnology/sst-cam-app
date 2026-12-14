@@ -295,7 +295,7 @@ class _TeamsErrorState extends StatelessWidget {
             Text(
               '$error',
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11, color: T.ink3),
+              style: const TextStyle(fontSize: 12, color: T.ink3),
             ),
           ],
         ),
@@ -496,7 +496,7 @@ class _TeamRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         '${team.roster.length} ${team.roster.length == 1 ? 'player' : 'players'} · ${team.sport}',
-                        style: const TextStyle(fontSize: 11, color: T.ink2),
+                        style: const TextStyle(fontSize: 12, color: T.ink2),
                       ),
                     ],
                   ),

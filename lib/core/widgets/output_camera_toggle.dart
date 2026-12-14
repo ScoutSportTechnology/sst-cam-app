@@ -129,7 +129,7 @@ class _Segment extends StatelessWidget {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.3,
                     color: active ? T.accentInk : T.ink2,

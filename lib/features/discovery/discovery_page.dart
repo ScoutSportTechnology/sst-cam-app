@@ -146,7 +146,7 @@ class _DiscoveryPageState extends ConsumerState<DiscoveryPage> {
                       const Text(
                         'Filter: sst-cam-*',
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           color: T.ink2,
                           fontFamily: T.mono,
                         ),
@@ -405,7 +405,7 @@ class _DeviceRow extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(
                   '${device.model} · fw ${device.firmwareVersion}',
-                  style: const TextStyle(fontSize: 11, color: T.ink2),
+                  style: const TextStyle(fontSize: 12, color: T.ink2),
                 ),
               ],
             ),

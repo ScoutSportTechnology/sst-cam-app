@@ -19,6 +19,7 @@ import 'package:sst_cam_app/core/widgets/wf_card.dart';
 import 'package:sst_cam_app/core/wifi/wifi_providers.dart';
 import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
+import 'package:sst_cam_app/features/discovery/discovery_page.dart';
 import 'package:sst_cam_app/features/settings/calibration/camera_calibration_page.dart';
 import 'package:sst_cam_app/mock/emulator/mock_ble_service.dart';
 import 'package:sst_cam_app/mock/emulator/mock_wifi_service.dart';
@@ -77,6 +78,20 @@ Future<void> _toggleAf(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('disconnected calibration can open camera discovery', (
+    tester,
+  ) async {
+    final ble = _newMock();
+    await tester.pumpWidget(_harness(ble: ble, cameraId: null));
+    await tester.pump();
+    expect(find.text('Connect camera'), findsOneWidget);
+    await tester.tap(find.text('Connect camera'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(DiscoveryPage), findsOneWidget);
+    await ble.dispose();
+  });
+
   testWidgets(
     'toggle to auto sends the mode command and shows auto after the echo',
     (tester) async {

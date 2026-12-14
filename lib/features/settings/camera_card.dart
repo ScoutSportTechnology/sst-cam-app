@@ -58,7 +58,7 @@ class SettingsCameraCard extends ConsumerWidget {
                       'fw $fw · $protoLine',
                       style: const TextStyle(
                         fontFamily: T.mono,
-                        fontSize: 11,
+                        fontSize: 12,
                         color: T.ink2,
                       ),
                     ),

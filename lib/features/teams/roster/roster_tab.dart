@@ -126,7 +126,7 @@ class RosterTab extends ConsumerWidget {
                         const SizedBox(height: 2),
                         Text(
                           p.position,
-                          style: const TextStyle(fontSize: 11, color: T.ink2),
+                          style: const TextStyle(fontSize: 12, color: T.ink2),
                         ),
                       ],
                     ),

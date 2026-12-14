@@ -104,7 +104,7 @@ class DownloadProgressView extends StatelessWidget {
                 '$received / $total MB',
                 style: const TextStyle(
                   fontFamily: T.mono,
-                  fontSize: 11,
+                  fontSize: 12,
                   color: T.ink2,
                 ),
               ),
@@ -112,7 +112,7 @@ class DownloadProgressView extends StatelessWidget {
                 '$kbps KB/s',
                 style: const TextStyle(
                   fontFamily: T.mono,
-                  fontSize: 11,
+                  fontSize: 12,
                   color: T.ink2,
                 ),
               ),
@@ -120,7 +120,7 @@ class DownloadProgressView extends StatelessWidget {
                 '${(fraction * 100).toStringAsFixed(0)}%',
                 style: const TextStyle(
                   fontFamily: T.mono,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: T.ink,
                 ),

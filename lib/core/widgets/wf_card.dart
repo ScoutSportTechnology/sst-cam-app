@@ -21,7 +21,7 @@ class WfCard extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? T.surface,
-        border: Border.all(color: T.hair, width: 1),
+        border: Border.all(color: T.ring, width: 1),
       ),
       child: child,
     );
@@ -132,7 +132,7 @@ class ThumbPlaceholder extends StatelessWidget {
               : Text(
                   label!,
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontFamily: T.mono,
                     color: T.ink3,
                     letterSpacing: 0.6,

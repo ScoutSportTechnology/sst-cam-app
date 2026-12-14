@@ -184,7 +184,7 @@ class _HeroCameraCard extends ConsumerWidget {
                           Text(
                             '$id · fw $fw',
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               color: T.ink2,
                               fontFamily: T.mono,
                             ),
@@ -207,7 +207,7 @@ class _HeroCameraCard extends ConsumerWidget {
                         Text(
                           camLabel.toUpperCase(),
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: camColor,
                             letterSpacing: 0.6,

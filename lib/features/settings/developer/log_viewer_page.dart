@@ -106,7 +106,7 @@ class LogViewerPage extends StatelessWidget {
                     final e = entries[entries.length - 1 - i];
                     const base = TextStyle(
                       fontFamily: T.mono,
-                      fontSize: 11,
+                      fontSize: 12,
                       color: T.ink3,
                       height: 1.4,
                     );

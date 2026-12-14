@@ -80,7 +80,7 @@ class DeviceHealthNotice extends ConsumerWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: T.ink2,
               ),
@@ -120,7 +120,7 @@ class DeviceHealthNotice extends ConsumerWidget {
                 Text(
                   'A camera is down. Preview, recording and streaming are '
                   'unavailable — downloads still work.',
-                  style: TextStyle(fontSize: 11, color: T.ink2, height: 1.35),
+                  style: TextStyle(fontSize: 12, color: T.ink2, height: 1.35),
                 ),
               ],
             ),

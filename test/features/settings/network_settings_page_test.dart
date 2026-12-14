@@ -153,7 +153,8 @@ void main() {
     expect(find.textContaining('Connect to a camera'), findsOneWidget);
     expect(find.text('Connect camera'), findsOneWidget);
     await tester.tap(find.text('Connect camera'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(DiscoveryPage), findsOneWidget);
     await mock.dispose();
   });
