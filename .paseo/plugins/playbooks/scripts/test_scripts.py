@@ -70,13 +70,13 @@ class ChecksTests(unittest.TestCase):
     def test_app_runs_full_ci_in_container_with_timeout(self):
         result = self.run_checks("app")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("timeout:3600\njust:ci BASE:origin/development", result.stdout)
+        self.assertIn("timeout:3600\njust:ci BASE:development", result.stdout)
         self.assertNotIn("pin:", result.stdout)
 
     def test_all_runs_full_ci(self):
         result = self.run_checks("all", paths="scripts/ci/tool.sh")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("just:ci BASE:origin/development", result.stdout)
+        self.assertIn("just:ci BASE:development", result.stdout)
 
     def test_proto_checks_pin_and_generated_diff_without_ci(self):
         result = self.run_checks("proto", base="release/1.2.3", paths="proto/foo.proto")
@@ -93,7 +93,7 @@ class ChecksTests(unittest.TestCase):
     def test_docs_run_lint_without_build_for_docs_diff(self):
         result = self.run_checks("docs", paths="docs/readme.md")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("just:lint BASE:origin/development", result.stdout)
+        self.assertIn("just:lint BASE:development", result.stdout)
         self.assertNotIn("just:ci", result.stdout)
         self.assertNotIn("just:compile", result.stdout)
         self.assertNotIn("pin:", result.stdout)

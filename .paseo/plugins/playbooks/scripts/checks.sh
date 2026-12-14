@@ -9,7 +9,7 @@ git fetch -q origin "$base" || fail "Cannot fetch origin/$base"
 paths=$(git diff --name-only "origin/$base...HEAD" --) || fail "Cannot compare with origin/$base"
 # Mirror the CI paths-filter: only a docs-only change may skip code checks.
 code_paths='^(lib|test|integration_test|android|ios|proto|scripts|\.devcontainer|app-image|\.github/workflows)/|^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|flutter_launcher_icons-[^/]*\.yaml|justfile)$'
-export BASE="origin/$base" CI=true
+export BASE="$base" CI=true
 if [ "$area" = docs ]; then
   if printf '%s\n' "$paths" | grep -Eq "$code_paths"; then
     fail "Docs area includes CI-triggering paths; choose app, proto or all"
