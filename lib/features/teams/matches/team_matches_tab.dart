@@ -129,8 +129,8 @@ class _MatchRow extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: isUpcoming ? T.accent : T.hair,
