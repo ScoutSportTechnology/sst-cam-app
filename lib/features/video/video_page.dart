@@ -48,15 +48,7 @@ class _VideoPageState extends ConsumerState<VideoPage> {
 
     return Scaffold(
       backgroundColor: T.bg,
-      appBar: AppBar(
-        title: const Text('Library'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: Icon(Icons.more_vert),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Library')),
       body: Column(
         children: [
           const Padding(

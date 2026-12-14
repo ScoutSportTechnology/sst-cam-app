@@ -45,9 +45,10 @@ class SessionScreen extends ConsumerWidget {
             CameraConnectionState.connected;
 
     final isEnded = state.phase == MatchPhase.ended;
-    final liveFinalizing = activeId == null
+    final telemetry = activeId == null
         ? null
-        : ref.watch(telemetryProvider(activeId)).valueOrNull?.isFinalizing;
+        : ref.watch(telemetryProvider(activeId)).valueOrNull;
+    final liveFinalizing = telemetry?.isFinalizing;
     final isFinalizing =
         ref.watch(recordingSavingProvider) ||
         (liveFinalizing ?? ref.watch(sessionSnapshotProvider)?.isFinalizing) ==
@@ -87,6 +88,7 @@ class SessionScreen extends ConsumerWidget {
               indicator: indicator,
               indicatorColor: indicatorColor,
               clock: state.clockText,
+              batteryLevelPct: telemetry?.batteryLevelPct,
               onBack: (isEnded || state.phase == MatchPhase.idle)
                   ? onLeave
                   : null,

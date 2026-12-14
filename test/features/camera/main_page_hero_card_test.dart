@@ -2,7 +2,7 @@
 //
 // cameraHeroState() replaces the old connection-only green "LIVE" dot with a
 // real state derived from telemetry flags. Precedence (AE1/AE2):
-//   Streaming > Recording > Preview > Standby > Disconnected.
+//   Streaming > Recording > Preview requested > Standby > Disconnected.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sst_cam_app/core/models/telemetry.dart';
 import 'package:sst_cam_app/core/theme/tokens.dart';
@@ -53,13 +53,13 @@ void main() {
     expect(color, T.danger);
   });
 
-  test('preview on, not recording/streaming → Preview', () {
+  test('preview requested is not reported as frames visible', () {
     final (label, color) = cameraHeroState(
       connected: true,
       previewOn: true,
       telemetry: _telemetry(),
     );
-    expect(label, 'Preview');
+    expect(label, 'Preview requested');
     expect(color, T.accent);
   });
 

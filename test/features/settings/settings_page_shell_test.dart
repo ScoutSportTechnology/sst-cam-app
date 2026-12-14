@@ -74,6 +74,15 @@ void main() {
     );
   }
 
+  testWidgets('Settings app bar does not advertise a nonexistent menu', (
+    tester,
+  ) async {
+    final mock = _newMock();
+    addTearDown(mock.dispose);
+    await tester.pumpWidget(buildHarness(service: mock));
+    expect(find.byIcon(Icons.more_vert), findsNothing);
+  });
+
   group('Settings shell — empty state (no camera connected)', () {
     testWidgets(
       'renders connect-camera banner; DB-backed sections always visible',

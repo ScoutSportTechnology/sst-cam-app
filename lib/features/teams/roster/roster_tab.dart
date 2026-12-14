@@ -46,6 +46,35 @@ class RosterTab extends ConsumerWidget {
               ],
             ),
           ),
+          confirmDismiss: (_) async {
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                backgroundColor: T.surface,
+                title: const Text('Remove player?'),
+                content: Text(
+                  '${p.name} will be permanently removed from the roster.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                    child: const Text(
+                      'Delete',
+                      style: TextStyle(
+                        color: T.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+            return ok ?? false;
+          },
           onDismissed: (_) async {
             try {
               await ref

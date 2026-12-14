@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,37 @@ import 'package:sst_cam_app/core/widgets/wf_filter_bar.dart';
 import 'package:sst_cam_app/core/widgets/wf_button.dart';
 
 void main() {
+  test(
+    'changed text and control-boundary tokens meet contrast on dark surfaces',
+    () {
+      double luminance(Color color) {
+        double channel(double c) => c <= 0.04045
+            ? c / 12.92
+            : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+        final r = channel(color.r), g = channel(color.g), b = channel(color.b);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+
+      double ratio(Color fg, Color bg) {
+        final alpha = fg.a;
+        final painted = Color.fromARGB(
+          255,
+          ((fg.r * alpha + bg.r * (1 - alpha)) * 255).round(),
+          ((fg.g * alpha + bg.g * (1 - alpha)) * 255).round(),
+          ((fg.b * alpha + bg.b * (1 - alpha)) * 255).round(),
+        );
+        final a = luminance(painted), b = luminance(bg);
+        return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
+      }
+
+      for (final bg in [T.bg, T.surface, T.fillMid]) {
+        expect(ratio(T.ink3, bg), greaterThanOrEqualTo(4.5));
+        expect(ratio(T.ink4, bg), greaterThanOrEqualTo(4.5));
+        expect(ratio(T.ring, bg), greaterThanOrEqualTo(3));
+      }
+    },
+  );
+
   testWidgets('shared selectors have names, selected state and 48dp targets', (
     tester,
   ) async {

@@ -29,11 +29,13 @@ class SessionTopBar extends StatelessWidget {
     required this.indicator,
     required this.indicatorColor,
     required this.clock,
+    this.batteryLevelPct,
     this.onBack,
   });
   final String indicator;
   final Color indicatorColor;
   final String clock;
+  final int? batteryLevelPct;
   final VoidCallback? onBack;
 
   @override
@@ -88,9 +90,17 @@ class SessionTopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          const BatteryIndicator(level: 0.78, size: 11),
-          const SizedBox(width: 4),
-          const Text('78%', style: TextStyle(fontSize: 10, color: T.ink2)),
+          if (batteryLevelPct != null) ...[
+            BatteryIndicator(
+              level: (batteryLevelPct! / 100).clamp(0.0, 1.0),
+              size: 11,
+            ),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            batteryLevelPct == null ? '—' : '$batteryLevelPct%',
+            style: const TextStyle(fontSize: 10, color: T.ink2),
+          ),
         ],
       ),
     );
