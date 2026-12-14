@@ -80,8 +80,8 @@ class ChecksTests(unittest.TestCase):
     def run_checks(self, area, base="development", paths="lib/main.dart", just_rc=0, pin_rc=0, generated_changed=False):
         with tempfile.TemporaryDirectory() as temp:
             for name, content in {
-                "git": "#!/usr/bin/env bash\ncase \"$1\" in fetch) echo fetch:$3;; diff) echo \"${DIFF_PATHS}\";; esac\n",
-                "just": "#!/usr/bin/env bash\necho just:$* BASE:${BASE:-unset}; exit \"${JUST_RC:-0}\"\n",
+                "git": "#!/usr/bin/env bash\ncase \"$1\" in fetch) echo fetch:$4 >&2;; diff) echo diff:$3 >&2; echo \"${DIFF_PATHS}\";; esac\n",
+                "just": "#!/usr/bin/env bash\necho just:$* BASE:${BASE:-unset} CI:${CI:-unset}; exit \"${JUST_RC:-0}\"\n",
                 "timeout": "#!/usr/bin/env bash\necho timeout:$1; shift; \"$@\"\n",
             }.items():
                 tool = Path(temp, name)
@@ -100,6 +100,13 @@ class ChecksTests(unittest.TestCase):
                        GENERATED_CHANGED="1" if generated_changed else "0")
             return subprocess.run([SCRIPTS / "checks.sh"], cwd=temp, env=env,
                                   capture_output=True, text=True, check=False)
+
+    def test_checks_fetches_base_tip_and_uses_it_in_diff(self):
+        result = self.run_checks("app", base="release/1.2.3")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("fetch:refs/heads/release/1.2.3:refs/remotes/origin/release/1.2.3", result.stderr)
+        self.assertIn("diff:origin/release/1.2.3...HEAD", result.stderr)
+        self.assertIn("CI:true", result.stdout)
 
     def test_app_runs_full_ci_in_container_with_timeout(self):
         result = self.run_checks("app")

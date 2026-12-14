@@ -5,7 +5,7 @@ base=${PLAYBOOK_INPUT_BASE:-development}
 case "$area" in app|proto|docs|all) ;; *) printf '{"summary":"Unknown check area: %s"}\n' "$area"; exit 1 ;; esac
 [[ "$base" = development || "$base" = main || "$base" =~ ^release/[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '{"summary":"Invalid base branch"}'; exit 1; }
 fail() { printf '{"summary":"%s"}\n' "$1"; exit 1; }
-git fetch -q origin "$base" || fail "Cannot fetch origin/$base"
+git fetch -q origin "refs/heads/$base:refs/remotes/origin/$base" || fail "Cannot fetch origin/$base"
 paths=$(git diff --name-only "origin/$base...HEAD" --) || fail "Cannot compare with origin/$base"
 # Docs checks must not silently skip playbook scripts or other non-doc files.
 export BASE="$base" CI=true
