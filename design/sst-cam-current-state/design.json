@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "title": "SST Cam — Current-state screen board",
+  "kind": "prototype",
+  "description": "Pass 1: real emulator screenshots, one row per bottom-navigation tab. Settings continues horizontally within its row. Source-grounded UI/UX audit notes; no redesign until comments.",
+  "artboards": [
+    { "id": "main", "title": "01 · Main", "file": "main.html", "width": 2200, "height": 1120, "x": 0, "y": 0 },
+    { "id": "teams", "title": "02 · Teams", "file": "teams.html", "width": 2200, "height": 1120, "x": 0, "y": 1200 },
+    { "id": "match", "title": "03 · Match", "file": "match.html", "width": 2200, "height": 1120, "x": 0, "y": 2400 },
+    { "id": "video", "title": "04 · Video / Library", "file": "video.html", "width": 2200, "height": 1120, "x": 0, "y": 3600 },
+    { "id": "settings", "title": "05 · Settings / 1", "file": "settings.html", "width": 2200, "height": 1120, "x": 0, "y": 4800 },
+    { "id": "settings-2", "title": "05 · Settings / 2", "file": "settings-2.html", "width": 2200, "height": 1120, "x": 2300, "y": 4800 },
+    { "id": "settings-3", "title": "05 · Settings / 3", "file": "settings-3.html", "width": 2200, "height": 1120, "x": 4600, "y": 4800 }
+  ]
+}
