@@ -5,6 +5,15 @@
   "description": "Pass 1: real host-GPU emulator screenshots, one row per tab, with horizontal continuations for Teams, Match and Settings. Evidence-based UI/UX audit; no redesign until comments.",
   "artboards": [
     {
+      "id": "summary",
+      "title": "00 · Pass 1 top ten audit priorities",
+      "file": "summary.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": -1200
+    },
+    {
       "id": "main",
       "title": "01 \u00b7 Main",
       "file": "main.html",
@@ -92,6 +101,15 @@
       "width": 2200,
       "height": 1120,
       "x": 4600,
+      "y": 4800
+    },
+    {
+      "id": "settings-4",
+      "title": "05 \u00b7 Settings / 4",
+      "file": "settings-4.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 6900,
       "y": 4800
     }
   ]
