@@ -41,13 +41,43 @@ class PrTests(unittest.TestCase):
         result = self.run_wait("lib/main.dart", [])
         self.assertEqual(result.returncode, 75, result.stdout + result.stderr)
 
+    def test_rejects_retargeted_pr_base(self):
+        result = self.run_merge(base="development", actual_base="main")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("MERGED", result.stdout)
+
+    def run_merge(self, base="development", actual_base="development", head="abc", checks="success"):
+        with tempfile.TemporaryDirectory() as temp:
+            gh = Path(temp, "gh")
+            gh.write_text("#!/usr/bin/env bash\ncase \"$1 $2\" in\n"
+                          "'pr view') if [[ \"$*\" == *baseRefName* ]]; then echo \"$ACTUAL_BASE\"; else echo \"$HEAD_SHA\"; fi;;\n"
+                          "'pr checks') if [ \"$CHECK_STATE\" = success ]; then echo true; else echo false; fi;;\n"
+                          "'pr merge') echo MERGED;;\nesac\n")
+            gh.chmod(0o755)
+            env = dict(os.environ, PATH=f"{temp}:{os.environ['PATH']}",
+                       PLAYBOOK_INPUT_PR_URL="https://example.test/pull/1",
+                       PLAYBOOK_INPUT_SHA="abc", PLAYBOOK_INPUT_BASE=base,
+                       HEAD_SHA=head, ACTUAL_BASE=actual_base, CHECK_STATE=checks)
+            return subprocess.run([SCRIPTS / "merge-pr.sh"], cwd=temp, env=env,
+                                  capture_output=True, text=True, check=False)
+
+    def test_rejects_failing_checks_before_merge(self):
+        result = self.run_merge(checks="failure")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("MERGED", result.stdout)
+
+    def test_merges_same_head_base_and_green_checks(self):
+        result = self.run_merge()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("MERGED", result.stdout)
+
     def test_rejects_changed_head_even_for_docs(self):
         result = self.run_wait("docs/readme.md", [], head="other")
         self.assertNotEqual(result.returncode, 0)
 
 
 class ChecksTests(unittest.TestCase):
-    def run_checks(self, area, base="development", paths="lib/main.dart", just_rc=0, pin_rc=0):
+    def run_checks(self, area, base="development", paths="lib/main.dart", just_rc=0, pin_rc=0, generated_changed=False):
         with tempfile.TemporaryDirectory() as temp:
             for name, content in {
                 "git": "#!/usr/bin/env bash\ncase \"$1\" in fetch) echo fetch:$3;; diff) echo \"${DIFF_PATHS}\";; esac\n",
@@ -57,13 +87,17 @@ class ChecksTests(unittest.TestCase):
                 tool = Path(temp, name)
                 tool.write_text(content)
                 tool.chmod(0o755)
+            fake_diff = Path(temp, "diff")
+            fake_diff.write_text('#!/usr/bin/env bash\nif [ "$GENERATED_CHANGED" = 1 ]; then echo generated bindings changed; exit 1; fi\n')
+            fake_diff.chmod(0o755)
             pin = Path(temp, "scripts/ci/check-proto-pin.sh")
             pin.parent.mkdir(parents=True)
             pin.write_text('#!/usr/bin/env bash\necho pin:$1; exit "${PIN_RC:-0}"\n')
             pin.chmod(0o755)
             env = dict(os.environ, PATH=f"{temp}:{os.environ['PATH']}",
                        PLAYBOOK_INPUT_AREA=area, PLAYBOOK_INPUT_BASE=base,
-                       DIFF_PATHS=paths, JUST_RC=str(just_rc), PIN_RC=str(pin_rc))
+                       DIFF_PATHS=paths, JUST_RC=str(just_rc), PIN_RC=str(pin_rc),
+                       GENERATED_CHANGED="1" if generated_changed else "0")
             return subprocess.run([SCRIPTS / "checks.sh"], cwd=temp, env=env,
                                   capture_output=True, text=True, check=False)
 
@@ -85,6 +119,11 @@ class ChecksTests(unittest.TestCase):
         self.assertIn("just:gen-proto", result.stdout)
         self.assertNotIn("just:ci", result.stdout)
 
+    def test_proto_rejects_generated_bindings_changed(self):
+        result = self.run_checks("proto", paths="proto/foo.proto", generated_changed=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("generated bindings changed", result.stdout)
+
     def test_proto_rejects_bad_pin(self):
         result = self.run_checks("proto", paths="proto/foo.proto", pin_rc=9)
         self.assertNotEqual(result.returncode, 0)
@@ -102,6 +141,11 @@ class ChecksTests(unittest.TestCase):
         result = self.run_checks("docs", paths="docs/readme.md", just_rc=7)
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("lint passed", result.stdout)
+
+    def test_docs_reject_playbook_script_change(self):
+        result = self.run_checks("docs", paths=".paseo/plugins/playbooks/scripts/run-hil.sh")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("just:", result.stdout)
 
     def test_docs_reject_ci_triggering_path(self):
         result = self.run_checks("docs", paths="lib/main.dart")

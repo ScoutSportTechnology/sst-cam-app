@@ -7,12 +7,11 @@ case "$area" in app|proto|docs|all) ;; *) printf '{"summary":"Unknown check area
 fail() { printf '{"summary":"%s"}\n' "$1"; exit 1; }
 git fetch -q origin "$base" || fail "Cannot fetch origin/$base"
 paths=$(git diff --name-only "origin/$base...HEAD" --) || fail "Cannot compare with origin/$base"
-# Mirror the CI paths-filter: only a docs-only change may skip code checks.
-code_paths='^(lib|test|integration_test|android|ios|proto|scripts|\.devcontainer|app-image|\.github/workflows)/|^(pubspec\.yaml|pubspec\.lock|analysis_options\.yaml|flutter_launcher_icons-[^/]*\.yaml|justfile)$'
+# Docs checks must not silently skip playbook scripts or other non-doc files.
 export BASE="$base" CI=true
 if [ "$area" = docs ]; then
-  if printf '%s\n' "$paths" | grep -Eq "$code_paths"; then
-    fail "Docs area includes CI-triggering paths; choose app, proto or all"
+  if [ -z "$paths" ] || printf '%s\n' "$paths" | grep -Evq '^(docs/|README\.md$|AGENTS\.md$|LICENSE$|CHANGELOG\.md$)'; then
+    fail "Docs area includes non-documentation paths; choose app, proto or all"
   fi
   timeout 3600 just lint || fail "Documentation lint failed or timed out"
   printf '{"summary":"Documentation-only diff; lint passed without build"}\n'
@@ -23,7 +22,10 @@ if [ "$area" = app ] || [ "$area" = all ]; then
 fi
 if [ "$area" = proto ]; then
   timeout 300 bash scripts/ci/check-proto-pin.sh "$base" || fail "Proto submodule pin check failed or timed out"
+  before=$(mktemp -d)
+  trap 'rm -rf "$before"' EXIT
+  if [ -d lib/models/proto ]; then cp -a lib/models/proto/. "$before/"; fi
   timeout 300 just gen-proto || fail "Proto generation failed or timed out"
-  timeout 30 git diff --exit-code -- proto lib/models/proto || fail "Proto generation changed tracked files"
+  timeout 30 diff -qr "$before" lib/models/proto || fail "Proto generated bindings changed; inspect generated output"
 fi
 printf '{"summary":"Checks passed for %s"}\n' "$area"
