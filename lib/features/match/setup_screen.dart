@@ -234,16 +234,39 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
               runSpacing: 6,
               children: [
                 for (final p in presets)
-                  GestureDetector(
-                    onTap: () => setState(() => _preset = p),
-                    child: WfChip(
-                      label: _stripSportPrefix(p.name, team.sport),
-                      active: _preset?.id == p.id,
+                  Semantics(
+                    button: true,
+                    selected: _preset?.id == p.id,
+                    label: '${_stripSportPrefix(p.name, team.sport)} format',
+                    child: InkWell(
+                      onTap: () => setState(() => _preset = p),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: ExcludeSemantics(
+                          child: WfChip(
+                            label: _stripSportPrefix(p.name, team.sport),
+                            active: _preset?.id == p.id,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                GestureDetector(
-                  onTap: () => _editCustom(context),
-                  child: WfChip(label: 'Custom…', active: _preset == null),
+                Semantics(
+                  button: true,
+                  selected: _preset == null,
+                  label: 'Custom format',
+                  child: InkWell(
+                    onTap: () => _editCustom(context),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: ExcludeSemantics(
+                        child: WfChip(
+                          label: 'Custom…',
+                          active: _preset == null,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

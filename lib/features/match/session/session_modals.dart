@@ -241,7 +241,7 @@ class _ToggleRow extends StatelessWidget {
               ),
             ),
           ),
-          WfSwitch(value: value, onChanged: onChanged),
+          WfSwitch(label: label, value: value, onChanged: onChanged),
         ],
       ),
     );

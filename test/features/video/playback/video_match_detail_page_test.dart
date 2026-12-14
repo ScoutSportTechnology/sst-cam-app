@@ -1,7 +1,10 @@
 // Tests for VideoMatchDetailPage — on-device detection, video player init,
 // overlay derivation from events, download-to-watch flow, event rows.
 
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -166,6 +169,84 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
+
+  testWidgets(
+    'seek control has 48dp target, semantics and keyboard adjustment',
+    (tester) async {
+      await largeScreen(tester);
+      await _insertMatch(db.value, id: 'seek-access', teamId: 'nr-u14');
+      await tester.pumpWidget(_buildPage(db: db.value, matchId: 'seek-access'));
+      await _awaitMatch(tester, _container(tester), 'seek-access');
+      final semantics = tester.ensureSemantics();
+
+      final seek = find.bySemanticsLabel('Seek video');
+      expect(seek, findsOneWidget);
+      expect(tester.getSize(seek).height, greaterThanOrEqualTo(48));
+      expect(
+        tester
+            .getSemantics(seek)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.increase),
+        isTrue,
+      );
+      await tester.tap(seek);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(tester.getSemantics(seek).value, isNot('00:00'));
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
+    'event time is a labeled 48dp jump button and row selection is exposed',
+    (tester) async {
+      await largeScreen(tester);
+      await _insertMatch(
+        db.value,
+        id: 'event-access',
+        teamId: 'nr-u14',
+        eventsJson:
+            '[{"timeSeconds":600,"label":"GOAL · #7","team":"NRA","kind":"goal"}]',
+      );
+      await tester.pumpWidget(
+        _buildPage(db: db.value, matchId: 'event-access'),
+      );
+      await _awaitMatch(tester, _container(tester), 'event-access');
+      final semantics = tester.ensureSemantics();
+
+      final jump = find.bySemanticsLabel('Jump to 10:00');
+      expect(jump, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(jump)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(tester.getSize(jump).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(jump).height, greaterThanOrEqualTo(48));
+      final row = find.bySemanticsLabel('GOAL · #7').first;
+      expect(row, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(row)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(
+        tester.getSemantics(row).flagsCollection.isSelected,
+        Tristate.isFalse,
+      );
+      await tester.tap(row);
+      await tester.pump();
+      expect(
+        tester.getSemantics(row).flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      semantics.dispose();
+    },
+  );
 
   // ---------------------------------------------------------------------------
   // 1. On-device match — no WiFi connect, ThumbPlaceholder shown.

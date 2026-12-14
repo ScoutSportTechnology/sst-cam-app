@@ -20,6 +20,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sst_cam_app/mock/emulator/mock_ble_service.dart';
 import 'package:sst_cam_app/core/models/device.dart';
 import 'package:sst_cam_app/features/match/match_page.dart';
+import 'package:sst_cam_app/features/match/session/session_state.dart'
+    show sessionNoticeProvider;
 import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
 import 'package:sst_cam_app/features/settings/users/users_state.dart'
@@ -37,7 +39,7 @@ MockBleService _newMock() => MockBleService(
   randomSeed: 1,
 );
 
-Widget _buildHarness(DbRef db, MockBleService service) {
+Widget _buildHarness(DbRef db, MockBleService service, {String? notice}) {
   return ProviderScope(
     overrides: [
       ...dbOverrides(db),
@@ -49,6 +51,7 @@ Widget _buildHarness(DbRef db, MockBleService service) {
         ),
       ),
       activeUserProvider.overrideWith((_) => 'user-1'),
+      if (notice != null) sessionNoticeProvider.overrideWith((_) => notice),
     ],
     child: const MaterialApp(home: MatchPage()),
   );
@@ -171,6 +174,77 @@ void main() {
         expect(find.textContaining('vs Hoopsters'), findsWidgets);
       },
     );
+
+    testWidgets('search clear is a labeled 48dp button and clears the query', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final mock = _newMock();
+      addTearDown(mock.dispose);
+      await tester.pumpWidget(_buildHarness(db, mock));
+      await _pumpLanding(tester);
+
+      await tester.enterText(find.byType(TextField).first, 'Hoopsters');
+      await tester.pump();
+      final clear = find.byWidgetPredicate(
+        (w) => w is IconButton && w.tooltip == 'Clear match search',
+      );
+      expect(clear, findsOneWidget);
+      expect(
+        tester.getSemantics(clear),
+        matchesSemantics(
+          label: 'Clear match search',
+          isButton: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          tooltip: 'Clear match search',
+        ),
+      );
+      expect(tester.getSize(clear).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(clear).height, greaterThanOrEqualTo(48));
+      await tester.tap(clear);
+      await tester.pump();
+      expect(find.textContaining('vs Eastfield FC'), findsWidgets);
+      expect(find.textContaining('vs Hoopsters'), findsWidgets);
+      handle.dispose();
+    });
+
+    testWidgets('landing notice dismissal is labeled and clears the notice', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final mock = _newMock();
+      addTearDown(mock.dispose);
+      await tester.pumpWidget(
+        _buildHarness(db, mock, notice: 'Match ended while away.'),
+      );
+      await _pumpLanding(tester);
+      final dismiss = find.byWidgetPredicate(
+        (w) => w is IconButton && w.tooltip == 'Dismiss match notice',
+      );
+      expect(dismiss, findsOneWidget);
+      expect(
+        tester.getSemantics(dismiss),
+        matchesSemantics(
+          label: 'Dismiss match notice',
+          isButton: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          isFocusable: true,
+          hasEnabledState: true,
+          isEnabled: true,
+          tooltip: 'Dismiss match notice',
+        ),
+      );
+      expect(tester.getSize(dismiss).height, greaterThanOrEqualTo(48));
+      await tester.tap(dismiss);
+      await tester.pump();
+      expect(find.text('Match ended while away.'), findsNothing);
+      handle.dispose();
+    });
 
     testWidgets('4. Text search by opponent name filters correctly', (
       tester,

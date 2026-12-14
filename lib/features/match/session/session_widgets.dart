@@ -46,12 +46,15 @@ class SessionTopBar extends StatelessWidget {
       child: Row(
         children: [
           if (onBack != null)
-            GestureDetector(
-              onTap: onBack,
-              child: const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Icon(Icons.arrow_back, size: 20, color: T.ink),
+            IconButton(
+              tooltip: 'Back to upcoming matches',
+              icon: const Icon(
+                Icons.arrow_back,
+                size: 20,
+                color: T.ink,
+                semanticLabel: 'Back to upcoming matches',
               ),
+              onPressed: onBack,
             ),
           Container(
             width: 8,
@@ -303,12 +306,16 @@ class SessionNoticeBanner extends ConsumerWidget {
               ),
             ),
           ),
-          GestureDetector(
-            onTap: () => ref.read(sessionNoticeProvider.notifier).state = null,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(Icons.close, size: 14, color: T.ink2),
+          IconButton(
+            tooltip: 'Dismiss session notice',
+            icon: const Icon(
+              Icons.close,
+              size: 14,
+              color: T.ink2,
+              semanticLabel: 'Dismiss session notice',
             ),
+            onPressed: () =>
+                ref.read(sessionNoticeProvider.notifier).state = null,
           ),
         ],
       ),

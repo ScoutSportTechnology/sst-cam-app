@@ -129,6 +129,23 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
+  testWidgets('search clear is labeled, keyboard operable and 48dp', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_buildPage(db.value));
+    await tester.enterText(find.byType(TextField), 'goal');
+    _container(tester).read(librarySearchQueryProvider.notifier).state = 'goal';
+    await tester.pump();
+
+    final clear = find.byTooltip('Clear search');
+    expect(clear, findsOneWidget);
+    expect(tester.getSize(clear).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(clear).height, greaterThanOrEqualTo(48));
+    await tester.tap(clear);
+    await tester.pump();
+    expect(_container(tester).read(librarySearchQueryProvider), isEmpty);
+  });
+
   // AE1 + AE2: badge and title rendering ----------------------------------------
 
   group('AE1 + AE2: match card badge and title', () {

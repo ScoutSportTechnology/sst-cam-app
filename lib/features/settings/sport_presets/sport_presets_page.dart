@@ -45,7 +45,7 @@ class SportPresetsPage extends ConsumerWidget {
           }
           return Column(
             children: [
-              const SizedBox(height: 44, child: _SportFilterChips()),
+              const SizedBox(height: 60, child: _SportFilterChips()),
               Expanded(child: _PresetList(presets: presets)),
             ],
           );
@@ -198,9 +198,22 @@ class _SportFilterChips extends ConsumerWidget {
       itemBuilder: (_, i) {
         final s = entries[i];
         final active = s == selected;
-        return GestureDetector(
-          onTap: () => ref.read(sportPresetsFilterProvider.notifier).state = s,
-          child: WfChip(label: s ?? 'All', active: active),
+        return Semantics(
+          label: s ?? 'All',
+          button: true,
+          selected: active,
+          child: InkWell(
+            onTap: () =>
+                ref.read(sportPresetsFilterProvider.notifier).state = s,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Center(
+                child: ExcludeSemantics(
+                  child: WfChip(label: s ?? 'All', active: active),
+                ),
+              ),
+            ),
+          ),
         );
       },
     );

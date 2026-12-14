@@ -103,32 +103,41 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return Semantics(
+      button: true,
+      selected: active,
+      label: '$label camera',
+      enabled: onTap != null,
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: T.fast,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: active ? T.accent : Colors.transparent,
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 14, color: active ? T.accentInk : T.ink2),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.3,
-                color: active ? T.accentInk : T.ink2,
-              ),
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          child: AnimatedContainer(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            duration: T.fast,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: active ? T.accent : Colors.transparent,
+              borderRadius: BorderRadius.circular(7),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 14, color: active ? T.accentInk : T.ink2),
+                const SizedBox(width: 5),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                    color: active ? T.accentInk : T.ink2,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

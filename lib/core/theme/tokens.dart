@@ -34,7 +34,7 @@ class T {
   // Status
   static const danger = Color(0xFFFF3B3B);
   static const dangerSoft = Color(0x24FF3B3B); // 0.14
-  static const dangerInk = Color(0xFFFFFFFF);
+  static const dangerInk = Color(0xFF0A0A0A);
   static const ok = Color(0xFF4ADE80);
   static const warn = Color(0xFFFFB020);
 

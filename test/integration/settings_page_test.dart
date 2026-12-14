@@ -436,6 +436,8 @@ void main() {
         'hunter2',
       );
 
+      await tester.ensureVisible(find.text('Add destination').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Add destination').last);
       await tester.pumpAndSettle();
 

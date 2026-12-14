@@ -52,7 +52,8 @@ Future<void> _navigateToSetup(WidgetTester tester) async {
 }
 
 Future<void> _pickDestination(WidgetTester tester, String label) async {
-  await tester.scrollUntilVisible(find.text('Destination'), 200);
+  await tester.scrollUntilVisible(find.text('None').last, 200);
+  await tester.pump();
   // The Destination dropdown shows 'None' by default; tap it, then the option.
   await tester.tap(find.text('None').last);
   await tester.pumpAndSettle();
@@ -129,7 +130,8 @@ void main() {
 
     await tester.pumpWidget(_harness(_newMock(), db));
     await _navigateToSetup(tester);
-    await tester.scrollUntilVisible(find.text('Saved destination'), 200);
+    await tester.scrollUntilVisible(find.text('Manual entry').last, 200);
+    await tester.pump();
 
     // Pick the saved destination from the new picker row.
     await tester.tap(find.text('Manual entry').last);

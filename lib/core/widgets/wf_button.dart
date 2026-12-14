@@ -34,8 +34,8 @@ class WfButton extends StatelessWidget {
       WfButtonSize.lg => 18.0,
     };
     final h = switch (size) {
-      WfButtonSize.sm => 30.0,
-      WfButtonSize.md => 40.0,
+      WfButtonSize.sm => 48.0,
+      WfButtonSize.md => 48.0,
       WfButtonSize.lg => 48.0,
     };
     final fontSize = switch (size) {
@@ -57,13 +57,17 @@ class WfButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (leading != null) ...[leading!, const SizedBox(width: 6)],
-        Text(
-          label,
-          style: TextStyle(
-            color: fg,
-            fontSize: fontSize,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
+        Flexible(
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: fg,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ],

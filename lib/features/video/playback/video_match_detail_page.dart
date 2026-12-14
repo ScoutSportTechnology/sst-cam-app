@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:video_player/video_player.dart';
@@ -322,35 +323,42 @@ class _Player extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: notOnDevice ? null : onPlayPauseTap,
-      child: Stack(
-        children: [
-          _buildPlayerBody(),
-          // Play button — shown only when a player exists and is paused.
-          if (!notOnDevice && playerController != null && !isPlaying)
-            Positioned.fill(
-              child: Center(
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: T.bg.withValues(alpha: 0.85),
-                    border: Border.all(color: T.hair),
-                  ),
-                  child: const Icon(
-                    Icons.play_arrow_rounded,
-                    color: T.ink,
-                    size: 26,
+    return Semantics(
+      container: true,
+      button: !notOnDevice,
+      label: notOnDevice
+          ? 'Video unavailable'
+          : (isPlaying ? 'Pause video' : 'Play video'),
+      child: InkWell(
+        onTap: notOnDevice ? null : onPlayPauseTap,
+        child: Stack(
+          children: [
+            _buildPlayerBody(),
+            // Play button — shown only when a player exists and is paused.
+            if (!notOnDevice && playerController != null && !isPlaying)
+              Positioned.fill(
+                child: Center(
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: T.bg.withValues(alpha: 0.85),
+                      border: Border.all(color: T.hair),
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow_rounded,
+                      color: T.ink,
+                      size: 26,
+                    ),
                   ),
                 ),
               ),
-            ),
-          // No app-drawn overlay here (#6 A6a playback half): the overlay is
-          // baked into the video by the camera on demand. A clean download has
-          // no scoreboard; an overlaid download already carries the camera's.
-          // The app must NOT draw its own, or it would double / diverge.
-        ],
+            // No app-drawn overlay here (#6 A6a playback half): the overlay is
+            // baked into the video by the camera on demand. A clean download has
+            // no scoreboard; an overlaid download already carries the camera's.
+            // The app must NOT draw its own, or it would double / diverge.
+          ],
+        ),
       ),
     );
   }
@@ -411,71 +419,100 @@ class _Scrubber extends StatelessWidget {
     final tm = ((maxSecs % 3600) ~/ 60).toString().padLeft(2, '0');
     final ts = (maxSecs % 60).toString().padLeft(2, '0');
     final totalLabel = '$th:$tm:$ts';
+    String clock(int secs) =>
+        '${(secs ~/ 60).toString().padLeft(2, '0')}:${(secs % 60).toString().padLeft(2, '0')}';
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
       child: Column(
         children: [
           SizedBox(
-            height: 16,
+            height: 48,
             child: LayoutBuilder(
               builder: (_, c) {
-                return GestureDetector(
-                  onHorizontalDragUpdate: (d) {
-                    final newVal = (d.localPosition.dx / c.maxWidth).clamp(
-                      0.0,
-                      1.0,
-                    );
-                    onChanged(newVal);
-                  },
-                  onTapDown: (d) {
-                    final newVal = (d.localPosition.dx / c.maxWidth).clamp(
-                      0.0,
-                      1.0,
-                    );
-                    onChanged(newVal);
-                  },
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 7,
-                        child: Container(height: 2, color: T.fillSoft),
-                      ),
-                      Positioned(
-                        left: 0,
-                        top: 7,
-                        child: Container(
-                          height: 2,
-                          width: c.maxWidth * value,
-                          color: T.ink,
-                        ),
-                      ),
-                      ...ticks.map(
-                        (p) => Positioned(
-                          left: c.maxWidth * p - 1,
-                          top: 2,
-                          child: Container(
-                            width: 2,
-                            height: 12,
-                            color: T.accent,
+                return Semantics(
+                  container: true,
+                  excludeSemantics: true,
+                  label: 'Seek video',
+                  value: '$m:$s',
+                  increasedValue: clock((currentSec + 5).clamp(0, maxSecs)),
+                  decreasedValue: clock((currentSec - 5).clamp(0, maxSecs)),
+                  onIncrease: () =>
+                      onChanged(((currentSec + 5) / maxSecs).clamp(0.0, 1.0)),
+                  onDecrease: () =>
+                      onChanged(((currentSec - 5) / maxSecs).clamp(0.0, 1.0)),
+                  child: Focus(
+                    onKeyEvent: (_, event) {
+                      if (event is! KeyDownEvent) return KeyEventResult.ignored;
+                      if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+                        onChanged(((currentSec + 5) / maxSecs).clamp(0.0, 1.0));
+                        return KeyEventResult.handled;
+                      }
+                      if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+                        onChanged(((currentSec - 5) / maxSecs).clamp(0.0, 1.0));
+                        return KeyEventResult.handled;
+                      }
+                      return KeyEventResult.ignored;
+                    },
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onHorizontalDragUpdate: (d) {
+                        final newVal = (d.localPosition.dx / c.maxWidth).clamp(
+                          0.0,
+                          1.0,
+                        );
+                        onChanged(newVal);
+                      },
+                      onTapDown: (d) {
+                        final newVal = (d.localPosition.dx / c.maxWidth).clamp(
+                          0.0,
+                          1.0,
+                        );
+                        onChanged(newVal);
+                      },
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 23,
+                            child: Container(height: 2, color: T.fillSoft),
                           ),
-                        ),
-                      ),
-                      Positioned(
-                        left: c.maxWidth * value - 6,
-                        top: 2,
-                        child: Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: T.ink,
-                            borderRadius: BorderRadius.circular(6),
+                          Positioned(
+                            left: 0,
+                            top: 23,
+                            child: Container(
+                              height: 2,
+                              width: c.maxWidth * value,
+                              color: T.ink,
+                            ),
                           ),
-                        ),
+                          ...ticks.map(
+                            (p) => Positioned(
+                              left: c.maxWidth * p - 1,
+                              top: 18,
+                              child: Container(
+                                width: 2,
+                                height: 12,
+                                color: T.accent,
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: c.maxWidth * value - 6,
+                            top: 18,
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: T.ink,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 );
               },
@@ -555,53 +592,71 @@ class _EventRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: event.label,
+      explicitChildNodes: true,
       onTap: onTap,
-      onLongPress: onJump,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        color: selected ? T.accentSoft : Colors.transparent,
-        child: Row(
-          children: [
-            Container(
-              width: 18,
-              height: 18,
-              decoration: BoxDecoration(
-                color: selected ? T.accent : Colors.transparent,
-                border: Border.all(
-                  color: selected ? T.accent : T.hair,
-                  width: 1.6,
+      child: InkWell(
+        onTap: onTap,
+        onLongPress: onJump,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          color: selected ? T.accentSoft : Colors.transparent,
+          child: Row(
+            children: [
+              Container(
+                width: 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  color: selected ? T.accent : Colors.transparent,
+                  border: Border.all(
+                    color: selected ? T.accent : T.hair,
+                    width: 1.6,
+                  ),
                 ),
+                alignment: Alignment.center,
+                child: selected
+                    ? const Icon(Icons.check, size: 12, color: T.accentInk)
+                    : null,
               ),
-              alignment: Alignment.center,
-              child: selected
-                  ? const Icon(Icons.check, size: 12, color: T.accentInk)
-                  : null,
-            ),
-            const SizedBox(width: 12),
-            SizedBox(
-              width: 44,
-              child: GestureDetector(
-                onTap: onJump,
-                child: Text(
-                  event.clock,
-                  style: TextStyle(
-                    fontFamily: T.mono,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? T.accent : T.ink,
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 48,
+                height: 48,
+                child: Semantics(
+                  container: true,
+                  excludeSemantics: true,
+                  button: true,
+                  label: 'Jump to ${event.clock}',
+                  onTap: onJump,
+                  child: InkWell(
+                    onTap: onJump,
+                    child: Center(
+                      child: Text(
+                        event.clock,
+                        style: TextStyle(
+                          fontFamily: T.mono,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: selected ? T.accent : T.ink,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                event.label,
-                style: const TextStyle(fontSize: 13, color: T.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  event.label,
+                  style: const TextStyle(fontSize: 13, color: T.ink),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -132,26 +132,40 @@ class _PresetFormState extends State<_PresetForm> {
               runSpacing: 6,
               children: kSports
                   .map(
-                    (s) => GestureDetector(
-                      onTap: () => setState(() => _sport = s),
-                      child: AnimatedContainer(
-                        duration: T.fast,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _sport == s ? T.accent : T.fillSoft,
-                          border: Border.all(
-                            color: _sport == s ? T.accent : T.hair,
+                    (s) => Semantics(
+                      label: s,
+                      button: true,
+                      selected: _sport == s,
+                      child: InkWell(
+                        onTap: () => setState(() => _sport = s),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
                           ),
-                        ),
-                        child: Text(
-                          s,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _sport == s ? T.accentInk : T.ink2,
+                          child: ExcludeSemantics(
+                            child: AnimatedContainer(
+                              duration: T.fast,
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _sport == s ? T.accent : T.fillSoft,
+                                border: Border.all(
+                                  color: _sport == s ? T.accent : T.hair,
+                                ),
+                              ),
+                              child: Text(
+                                s,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: _sport == s ? T.accentInk : T.ink2,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

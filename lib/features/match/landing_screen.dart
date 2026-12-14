@@ -267,8 +267,8 @@ class _MatchSearchFieldState extends ConsumerState<_MatchSearchField> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 48,
+      padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
         color: T.fillSoft,
         borderRadius: BorderRadius.circular(20),
@@ -280,8 +280,10 @@ class _MatchSearchFieldState extends ConsumerState<_MatchSearchField> {
           Expanded(
             child: TextField(
               controller: _ctl,
-              onChanged: (v) =>
-                  ref.read(upcomingSearchQueryProvider.notifier).state = v,
+              onChanged: (v) {
+                ref.read(upcomingSearchQueryProvider.notifier).state = v;
+                setState(() {});
+              },
               decoration: const InputDecoration(
                 hintText: 'Search matches',
                 hintStyle: TextStyle(color: T.ink3, fontSize: 13),
@@ -293,12 +295,19 @@ class _MatchSearchFieldState extends ConsumerState<_MatchSearchField> {
             ),
           ),
           if (_ctl.text.isNotEmpty)
-            GestureDetector(
-              onTap: () {
+            IconButton(
+              tooltip: 'Clear match search',
+              icon: const Icon(
+                Icons.close,
+                size: 16,
+                color: T.ink3,
+                semanticLabel: 'Clear match search',
+              ),
+              onPressed: () {
                 _ctl.clear();
                 ref.read(upcomingSearchQueryProvider.notifier).state = '';
+                setState(() {});
               },
-              child: const Icon(Icons.close, size: 16, color: T.ink3),
             ),
         ],
       ),
@@ -634,12 +643,16 @@ class _LandingNoticeBanner extends ConsumerWidget {
               ),
             ),
           ),
-          GestureDetector(
-            onTap: () => ref.read(sessionNoticeProvider.notifier).state = null,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(Icons.close, size: 14, color: T.ink2),
+          IconButton(
+            tooltip: 'Dismiss match notice',
+            icon: const Icon(
+              Icons.close,
+              size: 14,
+              color: T.ink2,
+              semanticLabel: 'Dismiss match notice',
             ),
+            onPressed: () =>
+                ref.read(sessionNoticeProvider.notifier).state = null,
           ),
         ],
       ),

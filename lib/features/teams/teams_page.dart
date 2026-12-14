@@ -144,8 +144,8 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 48,
+      padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
         color: T.fillSoft,
         borderRadius: BorderRadius.circular(20),
@@ -157,8 +157,10 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
           Expanded(
             child: TextField(
               controller: _ctl,
-              onChanged: (v) =>
-                  ref.read(teamsSearchQueryProvider.notifier).state = v,
+              onChanged: (v) {
+                ref.read(teamsSearchQueryProvider.notifier).state = v;
+                setState(() {});
+              },
               decoration: const InputDecoration(
                 hintText: 'Search teams',
                 hintStyle: TextStyle(color: T.ink3, fontSize: 13),
@@ -170,12 +172,15 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
             ),
           ),
           if (_ctl.text.isNotEmpty)
-            GestureDetector(
-              onTap: () {
+            IconButton(
+              tooltip: 'Clear search',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () {
                 _ctl.clear();
                 ref.read(teamsSearchQueryProvider.notifier).state = '';
+                setState(() {});
               },
-              child: const Icon(Icons.close, size: 16, color: T.ink3),
+              icon: const Icon(Icons.close, size: 16, color: T.ink3),
             ),
         ],
       ),
