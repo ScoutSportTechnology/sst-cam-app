@@ -12,6 +12,7 @@ import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
 import 'package:sst_cam_app/core/wifi/wifi_providers.dart'
     show wifiServiceProvider;
+import 'package:sst_cam_app/features/discovery/discovery_page.dart';
 import 'package:sst_cam_app/features/settings/network/network_settings_page.dart';
 import 'package:sst_cam_app/mock/emulator/mock_ble_service.dart';
 import 'package:sst_cam_app/mock/emulator/mock_wifi_service.dart';
@@ -135,7 +136,9 @@ void main() {
     await mock.dispose();
   });
 
-  testWidgets('shows a hint when no camera is connected', (tester) async {
+  testWidgets('disconnected network page can open camera discovery', (
+    tester,
+  ) async {
     final mock = _newMock();
     await tester.pumpWidget(
       ProviderScope(
@@ -148,6 +151,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Connect to a camera'), findsOneWidget);
+    expect(find.text('Connect camera'), findsOneWidget);
+    await tester.tap(find.text('Connect camera'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DiscoveryPage), findsOneWidget);
     await mock.dispose();
   });
 
