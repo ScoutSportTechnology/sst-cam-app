@@ -46,7 +46,7 @@ class WfSection extends StatelessWidget {
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 10,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
           color: T.ink2,
@@ -99,7 +99,7 @@ class WfNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text,
-      style: TextStyle(fontSize: 11, color: T.ink2).merge(style),
+      style: TextStyle(fontSize: 12, color: T.ink2).merge(style),
     );
   }
 }

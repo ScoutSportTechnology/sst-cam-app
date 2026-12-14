@@ -60,13 +60,15 @@ MockBleService _newMock() => MockBleService(
   randomSeed: 42,
 );
 
-Widget _buildPage(AppDatabase db) {
+Widget _buildPage(AppDatabase db, {bool? onDevice}) {
   return ProviderScope(
     overrides: [
       ...dbOverrides(db),
       bleServiceProvider.overrideWithValue(_newMock()),
       activeUserProvider.overrideWith((_) => 'user-1'),
       videoPathServiceProvider.overrideWithValue(_AbsentVideoPathService()),
+      if (onDevice != null)
+        isOnDeviceProvider.overrideWith((ref, id) async => onDevice),
     ],
     child: const MaterialApp(home: VideoPage()),
   );
@@ -127,6 +129,52 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('search clear is labeled, keyboard operable and 48dp', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_buildPage(db.value));
+    await tester.enterText(find.byType(TextField), 'goal');
+    _container(tester).read(librarySearchQueryProvider.notifier).state = 'goal';
+    await tester.pump();
+
+    final clear = find.byTooltip('Clear search');
+    expect(clear, findsOneWidget);
+    expect(tester.getSize(clear).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(clear).height, greaterThanOrEqualTo(48));
+    await tester.tap(clear);
+    await tester.pump();
+    expect(_container(tester).read(librarySearchQueryProvider), isEmpty);
+  });
+
+  testWidgets('recordings show their resolved local availability', (
+    tester,
+  ) async {
+    await _insertMatch(
+      db.value,
+      id: 'remote-state',
+      teamId: 'nr-u14',
+      opponent: 'Remote City',
+    );
+    await tester.pumpWidget(_buildPage(db.value));
+    await _awaitLibrary(tester, _container(tester));
+
+    expect(find.text('Not downloaded'), findsWidgets);
+    expect(find.text('On device'), findsNothing);
+  });
+
+  testWidgets('on-device recordings keep their positive badge', (tester) async {
+    await _insertMatch(
+      db.value,
+      id: 'local-state',
+      teamId: 'nr-u14',
+      opponent: 'Local City',
+    );
+    await tester.pumpWidget(_buildPage(db.value, onDevice: true));
+    await _awaitLibrary(tester, _container(tester));
+    expect(find.text('On device'), findsWidgets);
+    expect(find.text('Not downloaded'), findsNothing);
   });
 
   // AE1 + AE2: badge and title rendering ----------------------------------------

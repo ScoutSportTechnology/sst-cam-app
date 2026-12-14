@@ -215,9 +215,8 @@ class _CameraDiagnostics extends StatelessWidget {
 /// Per-sensor status tiles (U4, R9/AE6): camera 0/1 live health from
 /// [deviceHealthProvider] plus two microphone placeholders. Renders whether or
 /// not a camera is connected — disconnected/unreported health shows "—" per
-/// the page convention (never a stale or fabricated OK). The mic tiles are
-/// hardcoded offline: mic hardware is unsupported this cycle, and the tile
-/// says so rather than pretending a reading exists.
+/// the page convention (never a stale or fabricated OK). The mic tiles say
+/// unsupported because the hardware is not available this cycle.
 class _SensorHealthGrid extends ConsumerWidget {
   const _SensorHealthGrid();
 
@@ -242,10 +241,17 @@ class _SensorHealthGrid extends ConsumerWidget {
           value: _healthLabel(health.camera1),
           valueColor: _healthColor(health.camera1),
         ),
-        // Mic hardware is not supported this cycle — permanent offline
-        // placeholders (muted so they read as "not available", not danger).
-        const _StatTile(label: 'Mic 0', value: 'Offline', valueColor: T.ink3),
-        const _StatTile(label: 'Mic 1', value: 'Offline', valueColor: T.ink3),
+        // Mic hardware is not supported this cycle (muted, not danger).
+        const _StatTile(
+          label: 'Mic 0',
+          value: 'Not supported',
+          valueColor: T.ink3,
+        ),
+        const _StatTile(
+          label: 'Mic 1',
+          value: 'Not supported',
+          valueColor: T.ink3,
+        ),
       ],
     );
   }

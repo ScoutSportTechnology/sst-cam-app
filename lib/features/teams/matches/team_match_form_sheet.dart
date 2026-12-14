@@ -273,16 +273,49 @@ class _MatchFormState extends ConsumerState<_MatchForm> {
                 runSpacing: 6,
                 children: [
                   for (final p in presets)
-                    GestureDetector(
-                      onTap: () => setState(() => _preset = p),
-                      child: WfChip(
-                        label: '${p.name} · ${p.summary}',
-                        active: _preset?.id == p.id,
+                    Semantics(
+                      label: '${p.name} · ${p.summary}',
+                      button: true,
+                      selected: _preset?.id == p.id,
+                      child: InkWell(
+                        onTap: () => setState(() => _preset = p),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          child: Center(
+                            child: ExcludeSemantics(
+                              child: WfChip(
+                                label: '${p.name} · ${p.summary}',
+                                active: _preset?.id == p.id,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
-                  GestureDetector(
-                    onTap: () => setState(() => _preset = null),
-                    child: WfChip(label: 'Custom…', active: _preset == null),
+                  Semantics(
+                    label: 'Custom…',
+                    button: true,
+                    selected: _preset == null,
+                    child: InkWell(
+                      onTap: () => setState(() => _preset = null),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        child: Center(
+                          child: ExcludeSemantics(
+                            child: WfChip(
+                              label: 'Custom…',
+                              active: _preset == null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -388,28 +421,36 @@ class _KindToggle extends StatelessWidget {
     required bool on,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          border: Border.all(color: on ? T.accent : T.hair, width: 1.4),
-          color: on ? T.accentSoft : Colors.transparent,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: on ? T.accent : T.ink,
-              ),
+    return Semantics(
+      label: title,
+      button: true,
+      selected: on,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: on ? T.accent : T.hair, width: 1.4),
+            color: on ? T.accentSoft : Colors.transparent,
+          ),
+          child: ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: on ? T.accent : T.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(sub, style: const TextStyle(fontSize: 11, color: T.ink2)),
+              ],
             ),
-            const SizedBox(height: 2),
-            Text(sub, style: const TextStyle(fontSize: 11, color: T.ink2)),
-          ],
+          ),
         ),
       ),
     );
@@ -577,16 +618,32 @@ class _OpponentPicker extends StatelessWidget {
         ],
         Row(
           children: [
-            GestureDetector(
-              onTap: onPickCustom,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  useCustom ? '✓ Other (custom name)' : 'Other (custom name)',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: useCustom ? T.accent : T.ink2,
-                    fontWeight: useCustom ? FontWeight.w600 : FontWeight.w500,
+            Semantics(
+              label: 'Other (custom name)',
+              button: true,
+              selected: useCustom,
+              child: InkWell(
+                onTap: onPickCustom,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  child: Center(
+                    child: ExcludeSemantics(
+                      child: Text(
+                        useCustom
+                            ? '✓ Other (custom name)'
+                            : 'Other (custom name)',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: useCustom ? T.accent : T.ink2,
+                          fontWeight: useCustom
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),

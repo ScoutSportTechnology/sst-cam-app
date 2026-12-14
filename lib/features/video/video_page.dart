@@ -48,15 +48,7 @@ class _VideoPageState extends ConsumerState<VideoPage> {
 
     return Scaffold(
       backgroundColor: T.bg,
-      appBar: AppBar(
-        title: const Text('Library'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: Icon(Icons.more_vert),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Library')),
       body: Column(
         children: [
           const Padding(
@@ -139,8 +131,8 @@ class _LibrarySearchFieldState extends ConsumerState<_LibrarySearchField> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 48,
+      padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
         color: T.fillSoft,
         borderRadius: BorderRadius.circular(20),
@@ -152,8 +144,10 @@ class _LibrarySearchFieldState extends ConsumerState<_LibrarySearchField> {
           Expanded(
             child: TextField(
               controller: _ctl,
-              onChanged: (v) =>
-                  ref.read(librarySearchQueryProvider.notifier).state = v,
+              onChanged: (v) {
+                setState(() {});
+                ref.read(librarySearchQueryProvider.notifier).state = v;
+              },
               decoration: const InputDecoration(
                 hintText: 'Search library',
                 hintStyle: TextStyle(color: T.ink3, fontSize: 13),
@@ -165,12 +159,14 @@ class _LibrarySearchFieldState extends ConsumerState<_LibrarySearchField> {
             ),
           ),
           if (_ctl.text.isNotEmpty)
-            GestureDetector(
-              onTap: () {
-                _ctl.clear();
+            IconButton(
+              tooltip: 'Clear search',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () {
+                setState(_ctl.clear);
                 ref.read(librarySearchQueryProvider.notifier).state = '';
               },
-              child: const Icon(Icons.close, size: 16, color: T.ink3),
+              icon: const Icon(Icons.close, size: 16, color: T.ink3),
             ),
         ],
       ),
@@ -290,7 +286,7 @@ class _MatchCard extends ConsumerWidget {
                   const SizedBox(width: 48, height: 16),
               data: (onDevice) => onDevice
                   ? const WfChip(label: 'On device', active: true)
-                  : const SizedBox.shrink(),
+                  : const WfChip(label: 'Not downloaded'),
             ),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right, color: T.ink3, size: 18),

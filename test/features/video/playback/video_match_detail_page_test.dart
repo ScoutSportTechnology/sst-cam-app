@@ -1,7 +1,10 @@
 // Tests for VideoMatchDetailPage — on-device detection, video player init,
 // overlay derivation from events, download-to-watch flow, event rows.
 
+import 'dart:ui' show SemanticsAction, Tristate;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -11,6 +14,7 @@ import 'package:sst_cam_app/core/services/video_path_service.dart';
 import 'package:sst_cam_app/core/state/db_providers.dart';
 import 'package:sst_cam_app/core/wifi/wifi_providers.dart';
 import 'package:sst_cam_app/core/widgets/wf_card.dart' show ThumbPlaceholder;
+import 'package:sst_cam_app/core/widgets/wf_button.dart';
 import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
 import 'package:sst_cam_app/features/settings/users/users_state.dart'
@@ -167,6 +171,134 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
 
+  testWidgets(
+    'seek control has 48dp target, semantics and keyboard adjustment',
+    (tester) async {
+      await largeScreen(tester);
+      await _insertMatch(db.value, id: 'seek-access', teamId: 'nr-u14');
+      await tester.pumpWidget(_buildPage(db: db.value, matchId: 'seek-access'));
+      await _awaitMatch(tester, _container(tester), 'seek-access');
+      final semantics = tester.ensureSemantics();
+
+      final seek = find.bySemanticsLabel('Seek video');
+      expect(seek, findsOneWidget);
+      expect(tester.getSize(seek).height, greaterThanOrEqualTo(48));
+      expect(
+        tester
+            .getSemantics(seek)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.increase),
+        isTrue,
+      );
+      await tester.tap(seek);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(tester.getSemantics(seek).value, isNot('00:00'));
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
+    'event time is a labeled 48dp jump button and row selection is exposed',
+    (tester) async {
+      await largeScreen(tester);
+      await _insertMatch(
+        db.value,
+        id: 'event-access',
+        teamId: 'nr-u14',
+        eventsJson:
+            '[{"timeSeconds":600,"label":"GOAL · #7","team":"NRA","kind":"goal"}]',
+      );
+      await tester.pumpWidget(
+        _buildPage(db: db.value, matchId: 'event-access'),
+      );
+      await _awaitMatch(tester, _container(tester), 'event-access');
+      final semantics = tester.ensureSemantics();
+
+      final jump = find.bySemanticsLabel('Jump to 10:00');
+      expect(jump, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(jump)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(tester.getSize(jump).width, greaterThanOrEqualTo(48));
+      expect(tester.getSize(jump).height, greaterThanOrEqualTo(48));
+      final row = find.bySemanticsLabel('GOAL · #7').first;
+      expect(row, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(row)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(
+        tester.getSemantics(row).flagsCollection.isSelected,
+        Tristate.isFalse,
+      );
+      await tester.tap(row);
+      await tester.pump();
+      expect(
+        tester.getSemantics(row).flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('full game action is primary; footer options are secondary', (
+    tester,
+  ) async {
+    await largeScreen(tester);
+    await _insertMatch(db.value, id: 'scope-action', teamId: 'nr-u14');
+    await tester.pumpWidget(_buildPage(db: db.value, matchId: 'scope-action'));
+    await _awaitMatch(tester, _container(tester), 'scope-action');
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final full = tester.widget<WfButton>(
+      find.widgetWithText(WfButton, 'Choose download to watch'),
+    );
+    final options = tester.widget<WfButton>(
+      find.widgetWithText(WfButton, 'Download options'),
+    );
+    expect(full.variant, WfButtonVariant.primary);
+    await tester.tap(find.text('Choose download to watch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Full game'), findsOneWidget);
+    expect(options.variant, WfButtonVariant.outline);
+    expect(options.leading, isA<Icon>());
+    expect((options.leading! as Icon).icon, Icons.download);
+    expect(find.text('↓'), findsNothing);
+  });
+
+  testWidgets('selected clips remain an options action, not a full download', (
+    tester,
+  ) async {
+    await largeScreen(tester);
+    await _insertMatch(
+      db.value,
+      id: 'scope-selected',
+      teamId: 'nr-u14',
+      eventsJson:
+          '[{"timeSeconds":600,"label":"GOAL · #7","team":"NRA","kind":"goal"}]',
+    );
+    await tester.pumpWidget(
+      _buildPage(db: db.value, matchId: 'scope-selected'),
+    );
+    await _awaitMatch(tester, _container(tester), 'scope-selected');
+    await tester.tap(find.text('GOAL · #7'));
+    await tester.pump();
+
+    final options = tester.widget<WfButton>(
+      find.widgetWithText(WfButton, 'Download options · 1 clip'),
+    );
+    expect(options.variant, WfButtonVariant.outline);
+    expect(options.onPressed, isNotNull);
+  });
+
   // ---------------------------------------------------------------------------
   // 1. On-device match — no WiFi connect, ThumbPlaceholder shown.
   // ---------------------------------------------------------------------------
@@ -195,8 +327,8 @@ void main() {
           await tester.pump();
         }
 
-        // No "Download to watch" prompt for an on-device match.
-        expect(find.text('Download to watch'), findsNothing);
+        // No "Download full game to watch" prompt for an on-device match.
+        expect(find.text('Choose download to watch'), findsNothing);
         // No WiFi connect attempted.
         expect(find.text('Connecting…'), findsNothing);
         // VideoPlayer: platform channel absent, so ThumbPlaceholder renders.
@@ -209,33 +341,34 @@ void main() {
   });
 
   // ---------------------------------------------------------------------------
-  // 2. Camera-only match — "Download to watch" prompt shown.
+  // 2. Camera-only match — "Download full game to watch" prompt shown.
   // ---------------------------------------------------------------------------
 
   group('camera-only match', () {
-    testWidgets('"Download to watch" prompt shown when match not on device', (
-      tester,
-    ) async {
-      await largeScreen(tester);
-      await _insertMatch(db.value, id: 'co-no-cam', teamId: 'nr-u14');
+    testWidgets(
+      '"Download full game to watch" prompt shown when match not on device',
+      (tester) async {
+        await largeScreen(tester);
+        await _insertMatch(db.value, id: 'co-no-cam', teamId: 'nr-u14');
 
-      await tester.pumpWidget(
-        _buildPage(
-          db: db.value,
-          matchId: 'co-no-cam',
-          videoPathService: _AbsentVideoPathService(),
-        ),
-      );
-      final container = _container(tester);
-      await _awaitMatch(tester, container, 'co-no-cam');
-      await tester.pump(const Duration(milliseconds: 100));
+        await tester.pumpWidget(
+          _buildPage(
+            db: db.value,
+            matchId: 'co-no-cam',
+            videoPathService: _AbsentVideoPathService(),
+          ),
+        );
+        final container = _container(tester);
+        await _awaitMatch(tester, container, 'co-no-cam');
+        await tester.pump(const Duration(milliseconds: 100));
 
-      // New behavior: single WfButton CTA, not WiFi error.
-      expect(find.textContaining('Download to watch'), findsOneWidget);
-      expect(find.text('Connecting…'), findsNothing);
-      expect(find.text('Retry'), findsNothing);
-      expect(find.byType(VideoPlayer), findsNothing);
-    });
+        // New behavior: single WfButton CTA, not WiFi error.
+        expect(find.textContaining('Choose download to watch'), findsOneWidget);
+        expect(find.text('Connecting…'), findsNothing);
+        expect(find.text('Retry'), findsNothing);
+        expect(find.byType(VideoPlayer), findsNothing);
+      },
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -243,32 +376,33 @@ void main() {
   // ---------------------------------------------------------------------------
 
   group('camera-only always shows download prompt', () {
-    testWidgets('no WiFi connect attempted; "Download to watch" always shown', (
-      tester,
-    ) async {
-      await largeScreen(tester);
-      await _insertMatch(db.value, id: 'ce-1', teamId: 'nr-u14');
+    testWidgets(
+      'no WiFi connect attempted; "Download full game to watch" always shown',
+      (tester) async {
+        await largeScreen(tester);
+        await _insertMatch(db.value, id: 'ce-1', teamId: 'nr-u14');
 
-      // Even with a connected camera, the page shows "Download to watch"
-      // rather than auto-streaming.
-      await tester.pumpWidget(
-        _buildPage(
-          db: db.value,
-          matchId: 'ce-1',
-          videoPathService: _AbsentVideoPathService(),
-          wifiService: _FailingWifiService(),
-          activeCameraId: 'cam-001',
-        ),
-      );
-      final container = _container(tester);
-      await _awaitMatch(tester, container, 'ce-1');
-      await tester.pump(const Duration(milliseconds: 100));
+        // Even with a connected camera, the page shows "Download full game to watch"
+        // rather than auto-streaming.
+        await tester.pumpWidget(
+          _buildPage(
+            db: db.value,
+            matchId: 'ce-1',
+            videoPathService: _AbsentVideoPathService(),
+            wifiService: _FailingWifiService(),
+            activeCameraId: 'cam-001',
+          ),
+        );
+        final container = _container(tester);
+        await _awaitMatch(tester, container, 'ce-1');
+        await tester.pump(const Duration(milliseconds: 100));
 
-      expect(find.textContaining('Download to watch'), findsOneWidget);
-      expect(find.textContaining('Could not connect'), findsNothing);
-      expect(find.text('Connecting…'), findsNothing);
-      expect(find.byType(VideoPlayer), findsNothing);
-    });
+        expect(find.textContaining('Choose download to watch'), findsOneWidget);
+        expect(find.textContaining('Could not connect'), findsNothing);
+        expect(find.text('Connecting…'), findsNothing);
+        expect(find.byType(VideoPlayer), findsNothing);
+      },
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -316,7 +450,7 @@ void main() {
         '[{"timeSeconds":2242,"label":"GOAL · #7","team":"NRA","kind":"goal"}]';
 
     testWidgets(
-      'match not on device shows "Download to watch" prompt, no Clip button in rows',
+      'match not on device shows "Download full game to watch" prompt, no Clip button in rows',
       (tester) async {
         await largeScreen(tester);
         await _insertMatch(
@@ -337,8 +471,8 @@ void main() {
         await _awaitMatch(tester, container, 'dtw-1');
         await tester.pump(const Duration(milliseconds: 100));
 
-        // Player area shows "Download to watch" prompt.
-        expect(find.textContaining('Download to watch'), findsOneWidget);
+        // Player area shows "Download full game to watch" prompt.
+        expect(find.textContaining('Choose download to watch'), findsOneWidget);
         // No per-event Clip button in the event list.
         expect(find.text('Clip'), findsNothing);
       },

@@ -248,9 +248,14 @@ class _UserRow extends StatelessWidget {
                 ),
               if (canDelete) ...[
                 const SizedBox(width: 12),
-                GestureDetector(
-                  onTap: onDelete,
-                  child: const Icon(
+                IconButton(
+                  tooltip: 'Delete ${user.name}',
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  onPressed: onDelete,
+                  icon: const Icon(
                     Icons.delete_outline,
                     color: T.ink3,
                     size: 18,

@@ -311,14 +311,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     await tester.tap(find.text('Record'));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.text('Pause'));
+    await tester.tap(find.text('Pause recording'));
     await tester.pump(const Duration(milliseconds: 100));
     health.set(_recovering);
     await tester.pump();
     expect(
       tester
           .widgetList<WfButton>(
-            find.byWidgetPredicate((w) => w is WfButton && w.label == 'Resume'),
+            find.byWidgetPredicate(
+              (w) => w is WfButton && w.label == 'Resume recording',
+            ),
           )
           .every((b) => b.onPressed == null),
       isTrue,

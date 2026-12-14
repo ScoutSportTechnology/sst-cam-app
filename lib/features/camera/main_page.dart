@@ -50,15 +50,7 @@ class MainPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: T.bg,
-      appBar: AppBar(
-        title: const Text('Main'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: Icon(Icons.more_vert),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Main')),
       // Compact enough to fit a phone viewport without scrolling (the point of
       // #1 — telemetry was trimmed to a flatter 2×2 so the hero + stats fit).
       // Kept in a SingleChildScrollView rather than a bare Column so a genuinely
@@ -126,7 +118,7 @@ class _HeroCameraCard extends ConsumerWidget {
 
     // Real camera state from telemetry flags, not connection alone. The dot was
     // green "LIVE" whenever connected even while idle — misleading. Precedence
-    // Streaming > Recording > Preview > Standby > Reconnecting > Disconnected.
+    // Streaming > Recording > Preview requested > Standby > Reconnecting > Disconnected.
     final telemetry = deviceId == null
         ? null
         : ref.watch(telemetryProvider(deviceId!)).valueOrNull;
@@ -150,10 +142,21 @@ class _HeroCameraCard extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Video surface — buttons are in the action row below, not overlaid.
+          // Keep the preview secondary to the camera's primary match action.
+          if (connected)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+              child: WfButton(
+                label: 'Open match',
+                variant: WfButtonVariant.primary,
+                full: true,
+                onPressed: () => ref.read(activeTabProvider.notifier).state = 2,
+              ),
+            ),
           LivePreviewView(
             deviceId: deviceId,
-            label: 'LIVE THUMBNAIL',
+            label: connected ? 'PREVIEW' : 'NO CAMERA',
+            height: connected ? 160 : null,
             showButtons: false,
             paused: !onMainTab || modalPreview,
           ),
@@ -225,37 +228,15 @@ class _HeroCameraCard extends ConsumerWidget {
                     OutputCameraToggle(deviceId: deviceId, full: true),
                   ],
                   const SizedBox(height: 8),
-                  // Open match + Disconnect share one row (were two stacked
-                  // full-width buttons) to keep the hero card inside the phone
-                  // viewport without scrolling. Match is tab index 2; the shell
-                  // is a NavigationBar + IndexedStack driven by activeTabProvider
-                  // (no DefaultTabController, so maybeOf() would return null).
-                  Row(
-                    children: [
-                      Expanded(
-                        child: WfButton(
-                          label: 'Open match',
-                          variant: WfButtonVariant.primary,
-                          full: true,
-                          onPressed: () =>
-                              ref.read(activeTabProvider.notifier).state = 2,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: WfButton(
-                          label: 'Disconnect',
-                          variant: WfButtonVariant.danger,
-                          full: true,
-                          // Manual disconnect goes through the reconnect
-                          // controller so the auto-reconnect loop never
-                          // treats it as an unexpected drop (U6).
-                          onPressed: () => ref
-                              .read(reconnectControllerProvider.notifier)
-                              .manualDisconnect(deviceId!),
-                        ),
-                      ),
-                    ],
+                  WfButton(
+                    label: 'Disconnect',
+                    variant: WfButtonVariant.text,
+                    full: true,
+                    // Manual disconnect goes through the reconnect controller
+                    // so the loop never treats it as an unexpected drop (U6).
+                    onPressed: () => ref
+                        .read(reconnectControllerProvider.notifier)
+                        .manualDisconnect(deviceId!),
                   ),
                 ] else
                   WfButton(
@@ -280,7 +261,7 @@ class _HeroCameraCard extends ConsumerWidget {
 }
 
 /// Maps connection + preview + telemetry flags to the hero-card status label and
-/// color. Precedence: Streaming > Recording > Preview > Standby > Reconnecting
+/// color. Precedence: Streaming > Recording > Preview requested > Standby > Reconnecting
 /// > Disconnected. Connection gates all live states, so an inconsistent flag
 /// combination (e.g. recording reported while disconnected) resolves to
 /// Disconnected. [reconnecting] is the U6 auto-reconnect loop chasing the
@@ -296,7 +277,7 @@ class _HeroCameraCard extends ConsumerWidget {
   }
   if (telemetry?.isStreaming ?? false) return ('Streaming', T.ok);
   if (telemetry?.isRecording ?? false) return ('Recording', T.danger);
-  if (previewOn) return ('Preview', T.accent);
+  if (previewOn) return ('Preview requested', T.accent);
   return ('Standby', T.warn);
 }
 

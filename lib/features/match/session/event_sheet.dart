@@ -142,28 +142,40 @@ class _EventSheetState extends ConsumerState<EventSheet> {
           physics: const NeverScrollableScrollPhysics(),
           children: _types.map((t) {
             final on = t == _type;
-            return GestureDetector(
-              onTap: () => setState(() => _type = t),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(color: on ? T.accent : T.hair, width: 1.4),
-                  color: on ? T.accentSoft : T.surface,
-                ),
-                alignment: Alignment.center,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.bolt_outlined, size: 18, color: T.ink),
-                    const SizedBox(height: 4),
-                    Text(
-                      t,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: T.ink,
+            void selectType() => setState(() => _type = t);
+            return Semantics(
+              button: true,
+              selected: on,
+              label: '$t event',
+              onTap: selectType,
+              child: ExcludeSemantics(
+                child: InkWell(
+                  onTap: selectType,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: on ? T.accent : T.hair,
+                        width: 1.4,
                       ),
+                      color: on ? T.accentSoft : T.surface,
                     ),
-                  ],
+                    alignment: Alignment.center,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.bolt_outlined, size: 18, color: T.ink),
+                        const SizedBox(height: 4),
+                        Text(
+                          t,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: T.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             );
@@ -377,40 +389,49 @@ class _EventSheetState extends ConsumerState<EventSheet> {
 
   Widget _teamCard(String header, String name, List<Player> roster) {
     final on = _team == name;
-    return GestureDetector(
-      onTap: () => setState(() {
-        _team = name;
-        _jersey.clear();
-        _jerseyDropdownValue = null;
-        _showNumberPad = false;
-      }),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-        decoration: BoxDecoration(
-          border: Border.all(color: on ? T.accent : T.hair, width: 1.4),
-          color: on ? T.accentSoft : Colors.transparent,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              header,
-              style: const TextStyle(
-                fontSize: 11,
-                color: T.ink2,
-                fontWeight: FontWeight.w600,
-              ),
+    void selectTeam() => setState(() {
+      _team = name;
+      _jersey.clear();
+      _jerseyDropdownValue = null;
+      _showNumberPad = false;
+    });
+    return Semantics(
+      button: true,
+      selected: on,
+      label: '$header team $name',
+      onTap: selectTeam,
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: selectTeam,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            decoration: BoxDecoration(
+              border: Border.all(color: on ? T.accent : T.hair, width: 1.4),
+              color: on ? T.accentSoft : Colors.transparent,
             ),
-            const SizedBox(height: 2),
-            Text(
-              name,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: T.ink,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  header,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: T.ink2,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: T.ink,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -430,9 +451,13 @@ class _StepHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          'Step ${step + 1} of 2',
-          style: const TextStyle(fontSize: 12, color: T.ink2),
+        Flexible(
+          child: Text(
+            step == 0
+                ? 'Step 1 of 2 · Choose event'
+                : 'Step 2 of 2 · Team and jersey',
+            style: const TextStyle(fontSize: 12, color: T.ink2),
+          ),
         ),
         const SizedBox(width: 8),
         const Expanded(child: Divider(color: T.rule, height: 1)),
@@ -460,25 +485,35 @@ class _NumberPad extends StatelessWidget {
       crossAxisCount: 3,
       crossAxisSpacing: 4,
       mainAxisSpacing: 4,
-      childAspectRatio: 2.4,
+      childAspectRatio: 2.0,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       children: keys.map((k) {
-        return GestureDetector(
+        if (k == '—') return const SizedBox.shrink();
+        return Semantics(
+          button: true,
+          label: k == '⌫' ? 'Delete last digit' : 'Digit $k',
           onTap: () => onTap(k),
-          child: Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: T.hair),
-              color: T.surface,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              k,
-              style: TextStyle(
-                fontFamily: T.mono,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: k == '—' ? T.ink3 : T.ink,
+          child: ExcludeSemantics(
+            child: InkWell(
+              onTap: () => onTap(k),
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border.all(color: T.hair),
+                  color: T.surface,
+                ),
+                alignment: Alignment.center,
+                child: k == '⌫'
+                    ? const Icon(Icons.backspace_outlined, color: T.ink)
+                    : Text(
+                        k,
+                        style: const TextStyle(
+                          fontFamily: T.mono,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: T.ink,
+                        ),
+                      ),
               ),
             ),
           ),

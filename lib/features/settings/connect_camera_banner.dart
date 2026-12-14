@@ -137,8 +137,9 @@ class _ConnectCameraBannerState extends ConsumerState<ConnectCameraBanner> {
                     Text(
                       reconnecting
                           ? 'Connection lost — reconnecting automatically…'
-                          : 'Connect a camera to manage users, formats, and '
-                                'streaming destinations.',
+                          : 'Connect a camera to access camera settings. '
+                                'You can still manage users, sport setups, '
+                                'and streaming destinations.',
                       style: TextStyle(
                         fontSize: 11,
                         color: reconnecting ? T.warn : T.ink2,

@@ -525,80 +525,101 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
           const SizedBox(height: 14),
           ...opts.map((o) {
             final selected = _mode == o.key;
+            void selectMode() => setState(() => _mode = o.key);
             return Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: GestureDetector(
-                onTap: () => setState(() => _mode = o.key),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: selected ? T.accentSoft : T.fillSoft,
-                    border: Border.all(
-                      color: selected ? T.accent : T.hair,
-                      width: selected ? 1.4 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      SheetRadio(on: selected),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              o.label,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: T.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              o.sub,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: T.ink2,
-                                fontFamily: T.mono,
-                              ),
-                            ),
-                          ],
-                        ),
+              child: Semantics(
+                container: true,
+                excludeSemantics: true,
+                button: true,
+                selected: selected,
+                label: o.label,
+                onTap: selectMode,
+                child: InkWell(
+                  onTap: selectMode,
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: selected ? T.accentSoft : T.fillSoft,
+                      border: Border.all(
+                        color: selected ? T.accent : T.hair,
+                        width: selected ? 1.4 : 1,
                       ),
-                    ],
+                    ),
+                    child: Row(
+                      children: [
+                        SheetRadio(on: selected),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                o.label,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: T.ink,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                o.sub,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: T.ink2,
+                                  fontFamily: T.mono,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             );
           }),
           const SizedBox(height: 2),
-          GestureDetector(
+          Semantics(
+            container: true,
+            excludeSemantics: true,
+            checked: _withOverlay,
+            label: _mode == _DownloadMode.full
+                ? 'Burn in scoreboard overlay'
+                : 'Clip from the overlaid game',
             onTap: () => setState(() => _withOverlay = !_withOverlay),
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-              child: Row(
-                children: [
-                  SheetCheckBox(on: _withOverlay),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _mode == _DownloadMode.full
-                          ? 'Burn in scoreboard overlay'
-                          : 'Clip from the overlaid game',
-                      style: const TextStyle(fontSize: 13, color: T.ink),
+            child: InkWell(
+              onTap: () => setState(() => _withOverlay = !_withOverlay),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                  horizontal: 2,
+                ),
+                child: Row(
+                  children: [
+                    SheetCheckBox(on: _withOverlay),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _mode == _DownloadMode.full
+                            ? 'Burn in scoreboard overlay'
+                            : 'Clip from the overlaid game',
+                        style: const TextStyle(fontSize: 13, color: T.ink),
+                      ),
                     ),
-                  ),
-                  const Text(
-                    'rendered on camera',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: T.ink3,
-                      fontFamily: T.mono,
+                    const Text(
+                      'rendered on camera',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: T.ink3,
+                        fontFamily: T.mono,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

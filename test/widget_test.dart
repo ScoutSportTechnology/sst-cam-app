@@ -41,7 +41,7 @@ void main() {
 
     expect(find.text('Teams'), findsOneWidget);
     expect(find.text('Match'), findsOneWidget);
-    expect(find.text('Video'), findsOneWidget);
+    expect(find.text('Library'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
   });
 }

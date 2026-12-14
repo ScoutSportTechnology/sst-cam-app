@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../teams_state.dart';
+import '../../match/session/session_state.dart'
+    show liveMatchProvider, isLiveMatchRunning;
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/wf_card.dart';
 import '../../../core/widgets/wf_chip.dart';
@@ -19,6 +21,10 @@ class TeamMatchesTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final live = ref.watch(liveMatchProvider);
+    final activeMatchId = isLiveMatchRunning(live)
+        ? ref.read(liveMatchProvider.notifier).matchId
+        : null;
     if (matches.isEmpty) {
       return const Center(child: WfNote('No matches yet — tap + to add one'));
     }
@@ -28,6 +34,7 @@ class TeamMatchesTab extends ConsumerWidget {
       separatorBuilder: (_, _) => const Divider(height: 1, color: T.rule),
       itemBuilder: (context, i) => _MatchRow(
         match: matches[i],
+        canDelete: matches[i].id != activeMatchId,
         onDelete: () => ref
             .read(teamsControllerProvider.notifier)
             .removeMatch(teamId, matches[i].id),
@@ -43,8 +50,14 @@ class TeamMatchesTab extends ConsumerWidget {
 }
 
 class _MatchRow extends StatelessWidget {
-  const _MatchRow({required this.match, required this.onDelete, this.onTap});
+  const _MatchRow({
+    required this.match,
+    required this.canDelete,
+    required this.onDelete,
+    this.onTap,
+  });
   final TeamMatch match;
+  final bool canDelete;
   final Future<void> Function() onDelete;
   final VoidCallback? onTap;
 
@@ -59,13 +72,44 @@ class _MatchRow extends StatelessWidget {
     final isUpcoming = match.kind == MatchKind.upcoming;
     return Dismissible(
       key: ValueKey('match-${match.id}'),
-      direction: DismissDirection.endToStart,
+      direction: canDelete
+          ? DismissDirection.endToStart
+          : DismissDirection.none,
       background: Container(
         color: T.danger,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: const Icon(Icons.delete_outline, color: T.dangerInk, size: 18),
       ),
+      confirmDismiss: (_) async {
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: T.surface,
+            title: const Text('Delete match?'),
+            content: Text(
+              '${match.opponent}, its match history and clips will be permanently deleted.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                child: const Text(
+                  'Delete',
+                  style: TextStyle(
+                    color: T.danger,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        return ok ?? false;
+      },
       onDismissed: (_) async {
         try {
           await onDelete();

@@ -41,15 +41,7 @@ class SettingsPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: T.bg,
-      appBar: AppBar(
-        title: const Text('Settings'),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 8),
-            child: Icon(Icons.more_vert),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
         children: [

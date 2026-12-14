@@ -42,6 +42,14 @@ void main() {
       expect(find.byKey(const Key('cameraEmulationSwitch')), findsOneWidget);
       expect(find.byKey(const Key('previewBaseField')), findsOneWidget);
       expect(find.byKey(const Key('downloadBaseField')), findsOneWidget);
+      expect(
+        find.text('Sample teams, matches, players and past-match videos.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Mock BLE camera with preview and download endpoints.'),
+        findsOneWidget,
+      );
       expect(find.text('Full'), findsNothing);
       expect(find.text('Seed only'), findsNothing);
       expect(find.text('Empty'), findsNothing);

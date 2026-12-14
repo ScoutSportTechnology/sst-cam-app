@@ -72,6 +72,52 @@ void main() {
     SharedPreferences.setMockInitialValues({'active_user_id': 'user-1'});
   });
 
+  testWidgets('format choices expose selected state and a 48dp tap target', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final mock = _newMock();
+    addTearDown(mock.dispose);
+    await tester.pumpWidget(_buildHarness(service: mock, db: db));
+    await _navigateToSetup(tester);
+    final custom = find.bySemanticsLabel('Custom format');
+    expect(custom, findsOneWidget);
+    expect(
+      tester.getSemantics(custom),
+      matchesSemantics(
+        label: 'Custom format',
+        isButton: true,
+        hasSelectedState: true,
+        isSelected: true,
+        isFocusable: true,
+        hasFocusAction: true,
+        hasTapAction: true,
+      ),
+    );
+    expect(tester.getSize(custom).height, greaterThanOrEqualTo(48));
+    final youth = find.bySemanticsLabel('Youth (U14) format');
+    expect(youth, findsOneWidget);
+    expect(tester.getSize(youth).height, greaterThanOrEqualTo(48));
+    await tester.tap(youth);
+    await tester.pump();
+    expect(
+      tester.getSemantics(youth),
+      matchesSemantics(
+        label: 'Youth (U14) format',
+        isButton: true,
+        hasSelectedState: true,
+        isSelected: true,
+        isFocusable: true,
+        hasFocusAction: true,
+        hasTapAction: true,
+      ),
+    );
+    await tester.tap(custom);
+    await tester.pump();
+    expect(find.text('Custom format'), findsWidgets);
+    handle.dispose();
+  });
+
   testWidgets('AE6: pickers offer exactly the advertised modes (no 4K)', (
     tester,
   ) async {

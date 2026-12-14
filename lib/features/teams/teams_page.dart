@@ -43,11 +43,13 @@ class TeamsPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
-            child: _SearchField(),
-          ),
-          const SizedBox(height: 32, child: _TeamsFilterBar()),
+          if (teamsAsync.valueOrNull?.isNotEmpty ?? false) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(14, 10, 14, 10),
+              child: _SearchField(),
+            ),
+            const SizedBox(height: 32, child: _TeamsFilterBar()),
+          ],
           teamsAsync.when(
             loading: () => const Expanded(
               child: Center(child: CircularProgressIndicator()),
@@ -76,17 +78,20 @@ class TeamsPage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        heroTag: null,
-        onPressed: () => _showAddTeamSheet(context, ref),
-        backgroundColor: T.accent,
-        foregroundColor: T.accentInk,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(4)),
-        ),
-        child: const Icon(Icons.add, size: 28),
-      ),
+      // Decision: the empty state owns Add; the FAB serves populated lists.
+      floatingActionButton: (teamsAsync.valueOrNull?.isNotEmpty ?? false)
+          ? FloatingActionButton(
+              heroTag: null,
+              onPressed: () => _showAddTeamSheet(context, ref),
+              backgroundColor: T.accent,
+              foregroundColor: T.accentInk,
+              elevation: 0,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(4)),
+              ),
+              child: const Icon(Icons.add, size: 28),
+            )
+          : null,
     );
   }
 
@@ -144,8 +149,8 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      height: 48,
+      padding: const EdgeInsets.only(left: 14),
       decoration: BoxDecoration(
         color: T.fillSoft,
         borderRadius: BorderRadius.circular(20),
@@ -157,8 +162,10 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
           Expanded(
             child: TextField(
               controller: _ctl,
-              onChanged: (v) =>
-                  ref.read(teamsSearchQueryProvider.notifier).state = v,
+              onChanged: (v) {
+                ref.read(teamsSearchQueryProvider.notifier).state = v;
+                setState(() {});
+              },
               decoration: const InputDecoration(
                 hintText: 'Search teams',
                 hintStyle: TextStyle(color: T.ink3, fontSize: 13),
@@ -170,12 +177,15 @@ class _SearchFieldState extends ConsumerState<_SearchField> {
             ),
           ),
           if (_ctl.text.isNotEmpty)
-            GestureDetector(
-              onTap: () {
+            IconButton(
+              tooltip: 'Clear search',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              onPressed: () {
                 _ctl.clear();
                 ref.read(teamsSearchQueryProvider.notifier).state = '';
+                setState(() {});
               },
-              child: const Icon(Icons.close, size: 16, color: T.ink3),
+              icon: const Icon(Icons.close, size: 16, color: T.ink3),
             ),
         ],
       ),
@@ -485,7 +495,7 @@ class _TeamRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${team.roster.length} players · ${team.sport}',
+                        '${team.roster.length} ${team.roster.length == 1 ? 'player' : 'players'} · ${team.sport}',
                         style: const TextStyle(fontSize: 11, color: T.ink2),
                       ),
                     ],

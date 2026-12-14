@@ -62,6 +62,22 @@ void main() {
   }
 
   group('User list (direct picker)', () {
+    testWidgets(
+      'delete action is named, keyboard focusable, and at least 48dp',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final mock = _newMock();
+        addTearDown(mock.dispose);
+        await tester.pumpWidget(buildHarness(service: mock));
+        await tester.pumpAndSettle();
+        final action = find.byTooltip('Delete Coach Maria');
+        expect(action, findsOneWidget);
+        expect(tester.getSemantics(action).flagsCollection.isButton, isTrue);
+        expect(tester.getSize(action).width, greaterThanOrEqualTo(48));
+        expect(tester.getSize(action).height, greaterThanOrEqualTo(48));
+        handle.dispose();
+      },
+    );
     testWidgets('both users visible; active user shows checkmark', (
       tester,
     ) async {

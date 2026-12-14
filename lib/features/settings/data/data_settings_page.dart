@@ -50,12 +50,16 @@ class _DataSection extends ConsumerWidget {
           _NavRow(
             leading: const Icon(Icons.upload_outlined),
             label: 'Export backup',
+            subtitle:
+                'Backup files contain streaming keys and passwords. Store them securely.',
             onTap: () => _onExportTapped(context, ref),
           ),
           const Divider(height: 1, color: T.rule),
           _NavRow(
             leading: const Icon(Icons.download_outlined),
             label: 'Restore backup',
+            subtitle:
+                'Restore replaces the app database. Clips and per-match streaming credentials are not in backups.',
             onTap: () => _onRestoreTapped(context, ref),
           ),
         ],
@@ -116,7 +120,9 @@ class _DataSection extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: T.surface,
         title: const Text('Restore backup?'),
-        content: const Text('This will replace all your data.'),
+        content: const Text(
+          'Restore replaces the app database. Clips and per-match streaming credentials are not in backups.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
@@ -243,10 +249,12 @@ class _NavRow extends StatelessWidget {
   const _NavRow({
     required this.leading,
     required this.label,
+    required this.subtitle,
     required this.onTap,
   });
   final Widget leading;
   final String label;
+  final String subtitle;
   final VoidCallback onTap;
 
   @override
@@ -260,13 +268,23 @@ class _NavRow extends StatelessWidget {
             SizedBox(width: 24, child: Center(child: leading)),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: T.ink,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: T.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(fontSize: 12, color: T.ink2),
+                  ),
+                ],
               ),
             ),
             const Icon(Icons.chevron_right, color: T.ink3, size: 18),

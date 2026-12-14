@@ -17,13 +17,13 @@ class T {
   // Strokes (alpha over bg)
   static const hair = Color(0x14FFFFFF); // 0.08
   static const rule = Color(0x0DFFFFFF); // 0.05
-  static const ring = Color(0x24FFFFFF); // 0.14
+  static const ring = Color(0x60FFFFFF); // control boundary, >=3:1
 
   // Ink
   static const ink = Color(0xF5FFFFFF); // 0.96
   static const ink2 = Color(0x9EFFFFFF); // 0.62
-  static const ink3 = Color(0x61FFFFFF); // 0.38
-  static const ink4 = Color(0x38FFFFFF); // 0.22
+  static const ink3 = Color(0x80FFFFFF); // 0.50, secondary text
+  static const ink4 = Color(0x80FFFFFF); // 0.50, legible muted text
 
   // Brand
   static const accent = Color(0xFFE8FF3C);
@@ -34,7 +34,7 @@ class T {
   // Status
   static const danger = Color(0xFFFF3B3B);
   static const dangerSoft = Color(0x24FF3B3B); // 0.14
-  static const dangerInk = Color(0xFFFFFFFF);
+  static const dangerInk = Color(0xFF0A0A0A);
   static const ok = Color(0xFF4ADE80);
   static const warn = Color(0xFFFFB020);
 

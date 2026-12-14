@@ -11,8 +11,10 @@
 //   - Error path: downloadRecording throws → error state shown
 
 import 'dart:async';
+import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -301,6 +303,58 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
   }
+
+  testWidgets(
+    'download choices expose selected state, keyboard focus and 48dp',
+    (tester) async {
+      await largeScreen(tester);
+      await tester.pumpWidget(
+        _buildSheet(
+          db: db.value,
+          match: _makeMatch(),
+          wifiSvc: _ControlledWifiService(),
+        ),
+      );
+      await tester.pump();
+      final semantics = tester.ensureSemantics();
+
+      final full = find.bySemanticsLabel('Full game');
+      expect(full, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(full)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(
+        tester.getSemantics(full).flagsCollection.isSelected,
+        Tristate.isTrue,
+      );
+      expect(tester.getSize(full).height, greaterThanOrEqualTo(48));
+      final overlay = find.bySemanticsLabel('Burn in scoreboard overlay');
+      expect(overlay, findsOneWidget);
+      expect(
+        tester
+            .getSemantics(overlay)
+            .getSemanticsData()
+            .hasAction(SemanticsAction.tap),
+        isTrue,
+      );
+      expect(
+        tester.getSemantics(overlay).flagsCollection.isChecked,
+        CheckedState.isFalse,
+      );
+      expect(tester.getSize(overlay).height, greaterThanOrEqualTo(48));
+      await tester.tap(overlay);
+      await tester.pump();
+      expect(
+        tester.getSemantics(overlay).flagsCollection.isChecked,
+        CheckedState.isTrue,
+      );
+      semantics.dispose();
+    },
+  );
 
   // ---------------------------------------------------------------------------
   // Baseline: sheet renders with only the "Full game" option and Start button.

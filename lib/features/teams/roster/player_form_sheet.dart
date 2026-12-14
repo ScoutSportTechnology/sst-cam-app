@@ -152,26 +152,40 @@ class _PlayerFormState extends State<_PlayerForm> {
               runSpacing: 6,
               children: kPlayerPositions
                   .map(
-                    (p) => GestureDetector(
-                      onTap: () => setState(() => _position = p),
-                      child: AnimatedContainer(
-                        duration: T.fast,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _position == p ? T.accent : T.fillSoft,
-                          border: Border.all(
-                            color: _position == p ? T.accent : T.hair,
+                    (p) => Semantics(
+                      label: p,
+                      button: true,
+                      selected: _position == p,
+                      child: InkWell(
+                        onTap: () => setState(() => _position = p),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
                           ),
-                        ),
-                        child: Text(
-                          p,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _position == p ? T.accentInk : T.ink2,
+                          child: ExcludeSemantics(
+                            child: AnimatedContainer(
+                              duration: T.fast,
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _position == p ? T.accent : T.fillSoft,
+                                border: Border.all(
+                                  color: _position == p ? T.accent : T.hair,
+                                ),
+                              ),
+                              child: Text(
+                                p,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: _position == p ? T.accentInk : T.ink2,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),

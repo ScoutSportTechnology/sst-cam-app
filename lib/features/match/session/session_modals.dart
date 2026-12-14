@@ -84,13 +84,13 @@ Future<(bool?, bool?)?> showSessionEndPrompt(
   var stopRec = true;
   var stopStream = true;
   final subtitle = askStopRec && askStopStream
-      ? 'The match timer ends. Recording and streaming can keep running '
-            'for post-game footage if you leave them on.'
+      ? 'The match timer ends. Checked options stop recording and streaming; '
+            'uncheck either to keep capturing after the match.'
       : askStopRec
-      ? 'The match timer ends. Recording can keep running for post-game '
-            'footage if you leave it on.'
-      : 'The match timer ends. Streaming can keep running for post-game '
-            'broadcast if you leave it on.';
+      ? 'The match timer ends. Keep recording checked to stop it, or uncheck '
+            'to capture post-game footage.'
+      : 'The match timer ends. Keep streaming checked to stop it, or uncheck '
+            'to continue the post-game broadcast.';
   return showModalBottomSheet<(bool?, bool?)>(
     context: context,
     backgroundColor: T.bg,
@@ -183,7 +183,7 @@ class _PromptSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle,
-              style: const TextStyle(fontSize: 11, color: T.ink2, height: 1.4),
+              style: const TextStyle(fontSize: 12, color: T.ink2, height: 1.4),
             ),
             const SizedBox(height: 14),
             ...toggles,
@@ -241,7 +241,7 @@ class _ToggleRow extends StatelessWidget {
               ),
             ),
           ),
-          WfSwitch(value: value, onChanged: onChanged),
+          WfSwitch(label: label, value: value, onChanged: onChanged),
         ],
       ),
     );

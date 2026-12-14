@@ -82,6 +82,23 @@ void main() {
     },
   );
 
+  testWidgets('library destination matches the page title', (tester) async {
+    final mock = _newMock();
+    addTearDown(mock.dispose);
+    await tester.pumpWidget(_buildHarness(db, mock));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final destination = tester
+        .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+        .elementAt(3);
+    expect(destination.label, 'Library');
+    await tester.tap(find.byType(NavigationDestination).at(3));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Library'), findsWidgets);
+  });
+
   testWidgets('tapping NavigationBar tab 0 sets activeTabProvider to 0', (
     tester,
   ) async {

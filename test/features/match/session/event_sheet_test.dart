@@ -25,6 +25,7 @@ import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
 import 'package:sst_cam_app/features/match/session/session_state.dart'
     show liveMatchProvider;
+import 'package:sst_cam_app/features/match/session/event_sheet.dart';
 import 'package:sst_cam_app/features/settings/users/users_state.dart'
     show activeUserProvider;
 import 'package:sst_cam_app/core/ble/ble_providers.dart';
@@ -122,6 +123,68 @@ void main() {
   });
 
   group('_EventSheet', () {
+    testWidgets('number pad keys expose 48dp touch and semantic actions', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(360, 1200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [...dbOverrides(db)],
+          child: MaterialApp(
+            home: Scaffold(
+              body: EventSheet(homeTeamId: 'none', onSave: (_, _, _) {}),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Step 1 of 2 · Choose event'), findsOneWidget);
+      await tester.tap(find.text('Goal'));
+      await tester.pump();
+      await tester.tap(find.text('Next'));
+      await tester.pump();
+      expect(find.text('Step 2 of 2 · Team and jersey'), findsOneWidget);
+      await tester.tap(find.text('AWAY'));
+      await tester.pump(const Duration(milliseconds: 300));
+      final digit = find.bySemanticsLabel('Digit 1');
+      expect(digit, findsOneWidget);
+      expect(tester.getSize(digit).height, greaterThanOrEqualTo(48));
+      expect(find.byIcon(Icons.backspace_outlined), findsOneWidget);
+      expect(find.text('⌫'), findsNothing);
+      expect(
+        tester.getSemantics(digit),
+        matchesSemantics(label: 'Digit 1', isButton: true, hasTapAction: true),
+      );
+    });
+
+    testWidgets('event choices expose action and selection semantics', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(800, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final handle = tester.ensureSemantics();
+      final mock = _newMock();
+      addTearDown(mock.dispose);
+      await tester.pumpWidget(_buildHarness(db, mock));
+      await _reachSessionScreen(tester);
+      await _startPeriodDirectly(tester);
+      await _openEventSheet(tester);
+      expect(find.bySemanticsLabel('Goal event'), findsOneWidget);
+      await tester.tap(find.text('Goal'));
+      await tester.pump();
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Goal event')),
+        matchesSemantics(
+          label: 'Goal event',
+          isButton: true,
+          hasSelectedState: true,
+          isSelected: true,
+          hasTapAction: true,
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets(
       '1. Next button is disabled when no event type is selected (step 0)',
       (tester) async {

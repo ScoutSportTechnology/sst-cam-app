@@ -37,22 +37,22 @@ class SportPresetsPage extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.symmetric(horizontal: 32),
                 child: WfNote(
-                  'No sport setups yet. Tap + to add one — saved setups can '
-                  'be picked when scheduling a match.',
+                  'No sport setups yet. Add one to use when scheduling a match.',
                 ),
               ),
             );
           }
           return Column(
             children: [
-              const SizedBox(height: 44, child: _SportFilterChips()),
+              const SizedBox(height: 60, child: _SportFilterChips()),
               Expanded(child: _PresetList(presets: presets)),
             ],
           );
         },
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
+        label: const Text('Add sport setup'),
         onPressed: () => _onAdd(context, ref),
         backgroundColor: T.accent,
         foregroundColor: T.accentInk,
@@ -60,7 +60,7 @@ class SportPresetsPage extends ConsumerWidget {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(4)),
         ),
-        child: const Icon(Icons.add, size: 28),
+        icon: const Icon(Icons.add, size: 24),
       ),
     );
   }
@@ -198,9 +198,22 @@ class _SportFilterChips extends ConsumerWidget {
       itemBuilder: (_, i) {
         final s = entries[i];
         final active = s == selected;
-        return GestureDetector(
-          onTap: () => ref.read(sportPresetsFilterProvider.notifier).state = s,
-          child: WfChip(label: s ?? 'All', active: active),
+        return Semantics(
+          label: s ?? 'All',
+          button: true,
+          selected: active,
+          child: InkWell(
+            onTap: () =>
+                ref.read(sportPresetsFilterProvider.notifier).state = s,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              child: Center(
+                child: ExcludeSemantics(
+                  child: WfChip(label: s ?? 'All', active: active),
+                ),
+              ),
+            ),
+          ),
         );
       },
     );

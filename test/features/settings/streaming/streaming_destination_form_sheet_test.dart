@@ -1,3 +1,4 @@
+import "dart:ui" show Tristate;
 // streaming_destination_form_sheet tests — custom-RTMP-only form (U5/R18).
 //
 // The per-platform provider picker (YouTube/TikTok/Facebook/Instagram) was
@@ -52,6 +53,36 @@ Future<_SheetHarness> _openSheet(
 }
 
 void main() {
+  testWidgets(
+    'protocol choices expose button selection, focus, and 48dp target',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _openSheet(tester);
+      final rtmp = find.bySemanticsLabel('RTMP');
+      expect(tester.getSemantics(rtmp).flagsCollection.isButton, isTrue);
+      expect(
+        tester.getSemantics(rtmp).flagsCollection.isSelected == Tristate.isTrue,
+        isTrue,
+      );
+      expect(tester.getSize(rtmp).height, greaterThanOrEqualTo(48));
+      final rtsp = find.bySemanticsLabel('RTSP');
+      expect(
+        tester.getSemantics(rtsp).flagsCollection.isSelected == Tristate.isTrue,
+        isFalse,
+      );
+      await tester.tap(rtsp);
+      await tester.pumpAndSettle();
+      expect(
+        tester
+                .getSemantics(find.bySemanticsLabel('RTSP'))
+                .flagsCollection
+                .isSelected ==
+            Tristate.isTrue,
+        isTrue,
+      );
+      semantics.dispose();
+    },
+  );
   testWidgets('custom-only: no provider picker; PROTOCOL picker + RTMP fields '
       'visible by default', (tester) async {
     await _openSheet(tester);

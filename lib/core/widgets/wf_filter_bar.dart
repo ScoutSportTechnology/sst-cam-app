@@ -62,33 +62,42 @@ class _PickerButton extends StatelessWidget {
     final label = spec.selected ?? spec.label;
     final fg = active ? T.accentInk : T.ink2;
 
-    return GestureDetector(
-      onTap: () => showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: T.panel,
-        builder: (_) => _PickerSheet(spec: spec),
-      ),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: active ? T.accent : T.fillSoft,
-          border: Border.all(color: active ? T.accent : T.hair, width: 1),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: fg,
-                letterSpacing: 0.2,
-              ),
+    void openPicker() => showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: T.panel,
+      builder: (_) => _PickerSheet(spec: spec),
+    );
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: openPicker,
+      child: ExcludeSemantics(
+        child: InkWell(
+          onTap: openPicker,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: active ? T.accent : T.fillSoft,
+              border: Border.all(color: active ? T.accent : T.hair, width: 1),
             ),
-            const SizedBox(width: 3),
-            Icon(Icons.keyboard_arrow_down_rounded, size: 13, color: fg),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: fg,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Icon(Icons.keyboard_arrow_down_rounded, size: 13, color: fg),
+              ],
+            ),
+          ),
         ),
       ),
     );

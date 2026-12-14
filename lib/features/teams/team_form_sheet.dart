@@ -18,9 +18,9 @@ Future<TeamDraft?> showTeamFormSheet(
     context: context,
     backgroundColor: T.bg,
     isScrollControlled: true,
-    builder: (_) => Padding(
+    builder: (sheetContext) => Padding(
       padding: EdgeInsets.only(
-        bottom: MediaQuery.of(context).viewInsets.bottom,
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
       ),
       child: _TeamForm(existing: existing),
     ),
@@ -97,144 +97,193 @@ class _TeamFormState extends State<_TeamForm> {
   Widget build(BuildContext context) {
     final isEdit = widget.existing != null;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: T.fillMid,
-                  borderRadius: BorderRadius.circular(2),
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: T.fillMid,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              isEdit ? 'Edit team' : 'Add team',
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: T.ink,
-              ),
-            ),
-            const SizedBox(height: 14),
-            _LabeledField(
-              label: 'Team name',
-              controller: _name,
-              hint: 'Northside Rovers U14',
-              autofocus: true,
-            ),
-            const SizedBox(height: 10),
-            _LabeledField(
-              label: 'Short name (max 3)',
-              controller: _shortName,
-              hint: 'NRA',
-              maxLength: kShortNameMaxLength,
-              inputFormatters: [
-                LengthLimitingTextInputFormatter(kShortNameMaxLength),
-                _UpperCaseFormatter(),
-              ],
-            ),
-            const SizedBox(height: 14),
-            const WfNote('SPORT'),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: kSports
-                  .map(
-                    (s) => GestureDetector(
-                      onTap: () => setState(() => _sport = s),
-                      child: AnimatedContainer(
-                        duration: T.fast,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _sport == s ? T.accent : T.fillSoft,
-                          border: Border.all(
-                            color: _sport == s ? T.accent : T.hair,
-                          ),
-                        ),
-                        child: Text(
-                          s,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: _sport == s ? T.accentInk : T.ink2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 14),
-            const WfNote('COLOR'),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                GestureDetector(
-                  onTap: () => setState(() => _colorHex = null),
-                  child: WfChip(label: 'None', active: _colorHex == null),
-                ),
-                ..._palette.map((entry) {
-                  final (hex, name) = entry;
-                  final isActive = _colorHex == hex;
-                  return GestureDetector(
-                    onTap: () => setState(() => _colorHex = hex),
-                    child: WfChip(
-                      label: name,
-                      active: isActive,
-                      leading: Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: _parseHex(hex),
-                          border: Border.all(color: T.hair, width: 1),
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               Text(
-                _error!,
-                style: const TextStyle(color: T.danger, fontSize: 12),
+                isEdit ? 'Edit team' : 'Add team',
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  color: T.ink,
+                ),
+              ),
+              const SizedBox(height: 14),
+              _LabeledField(
+                label: 'Team name',
+                controller: _name,
+                hint: 'Northside Rovers U14',
+                autofocus: true,
+              ),
+              const SizedBox(height: 10),
+              _LabeledField(
+                label: 'Short name (max 3)',
+                controller: _shortName,
+                hint: 'NRA',
+                maxLength: kShortNameMaxLength,
+                inputFormatters: [
+                  LengthLimitingTextInputFormatter(kShortNameMaxLength),
+                  _UpperCaseFormatter(),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const WfNote('SPORT'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: kSports
+                    .map(
+                      (s) => Semantics(
+                        label: s,
+                        button: true,
+                        selected: _sport == s,
+                        child: InkWell(
+                          onTap: () => setState(() => _sport = s),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minWidth: 48,
+                              minHeight: 48,
+                            ),
+                            child: ExcludeSemantics(
+                              child: AnimatedContainer(
+                                duration: T.fast,
+                                alignment: Alignment.center,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _sport == s ? T.accent : T.fillSoft,
+                                  border: Border.all(
+                                    color: _sport == s ? T.accent : T.hair,
+                                  ),
+                                ),
+                                child: Text(
+                                  s,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: _sport == s ? T.accentInk : T.ink2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 14),
+              const WfNote('COLOR'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  Semantics(
+                    label: 'None',
+                    button: true,
+                    selected: _colorHex == null,
+                    child: InkWell(
+                      onTap: () => setState(() => _colorHex = null),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 48,
+                        ),
+                        child: Center(
+                          child: ExcludeSemantics(
+                            child: WfChip(
+                              label: 'None',
+                              active: _colorHex == null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  ..._palette.map((entry) {
+                    final (hex, name) = entry;
+                    final isActive = _colorHex == hex;
+                    return Semantics(
+                      label: name,
+                      button: true,
+                      selected: isActive,
+                      child: InkWell(
+                        onTap: () => setState(() => _colorHex = hex),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          child: Center(
+                            child: ExcludeSemantics(
+                              child: WfChip(
+                                label: name,
+                                active: isActive,
+                                leading: Container(
+                                  width: 16,
+                                  height: 16,
+                                  decoration: BoxDecoration(
+                                    color: _parseHex(hex),
+                                    border: Border.all(color: T.hair, width: 1),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: const TextStyle(color: T.danger, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: WfButton(
+                      label: 'Cancel',
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: WfButton(
+                      label: isEdit ? 'Save' : 'Create',
+                      variant: WfButtonVariant.primary,
+                      onPressed: _submit,
+                    ),
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: WfButton(
-                    label: 'Cancel',
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: WfButton(
-                    label: isEdit ? 'Save' : 'Create',
-                    variant: WfButtonVariant.primary,
-                    onPressed: _submit,
-                  ),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

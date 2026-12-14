@@ -169,6 +169,18 @@ void main() {
     expect(find.byType(DataSettingsPage), findsOneWidget);
     expect(find.text('Export backup'), findsOneWidget);
     expect(find.text('Restore backup'), findsOneWidget);
+    expect(
+      find.text(
+        'Backup files contain streaming keys and passwords. Store them securely.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Restore replaces the app database. Clips and per-match streaming credentials are not in backups.',
+      ),
+      findsOneWidget,
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -198,6 +210,18 @@ void main() {
     expect(find.byType(DataSettingsPage), findsOneWidget);
     expect(find.text('Export backup'), findsOneWidget);
     expect(find.text('Restore backup'), findsOneWidget);
+    expect(
+      find.text(
+        'Backup files contain streaming keys and passwords. Store them securely.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Restore replaces the app database. Clips and per-match streaming credentials are not in backups.',
+      ),
+      findsOneWidget,
+    );
   });
 
   // ---------------------------------------------------------------------------
@@ -256,7 +280,15 @@ void main() {
 
       // Confirmation dialog is shown.
       expect(find.text('Restore backup?'), findsOneWidget);
-      expect(find.text('This will replace all your data.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text(
+            'Restore replaces the app database. Clips and per-match streaming credentials are not in backups.',
+          ),
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Cancel'), findsOneWidget);
       expect(find.text('Restore'), findsOneWidget);
     },

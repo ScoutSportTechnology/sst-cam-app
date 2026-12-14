@@ -49,7 +49,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     NavigationDestination(
       icon: Icon(Icons.video_library_outlined),
       selectedIcon: Icon(Icons.video_library),
-      label: 'Video',
+      label: 'Library',
     ),
     NavigationDestination(
       icon: Icon(Icons.settings_outlined),

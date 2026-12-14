@@ -191,8 +191,7 @@ class _DeveloperSettingsPageState extends ConsumerState<DeveloperSettingsPage> {
                         ),
                         SizedBox(height: 2),
                         Text(
-                          'Fills the local database with sample teams, matches '
-                          'and players, plus on-device past-match videos.',
+                          'Sample teams, matches, players and past-match videos.',
                           style: TextStyle(color: T.ink2, fontSize: 12),
                         ),
                       ],
@@ -229,8 +228,7 @@ class _DeveloperSettingsPageState extends ConsumerState<DeveloperSettingsPage> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Mock BLE device advertises and the live WiFi '
-                              'preview/download endpoints respond.',
+                              'Mock BLE camera with preview and download endpoints.',
                               style: TextStyle(color: T.ink2, fontSize: 12),
                             ),
                           ],

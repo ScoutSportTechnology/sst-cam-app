@@ -1,3 +1,4 @@
+import "dart:ui" show Tristate;
 // U6 — SportPresetsPage built-in visual treatment + sport coverage tests.
 //
 // SportPresetsController is now backed by Drift. Tests use `useInMemoryDb()`
@@ -32,6 +33,28 @@ void main() {
       child: const MaterialApp(home: SportPresetsPage()),
     );
   }
+
+  testWidgets('sport filters expose selection and 48dp accessible buttons', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(buildHarness());
+    await tester.pumpAndSettle();
+    final all = find.bySemanticsLabel('All');
+    expect(tester.getSemantics(all).flagsCollection.isButton, isTrue);
+    expect(
+      tester.getSemantics(all).flagsCollection.isSelected == Tristate.isTrue,
+      isTrue,
+    );
+    expect(tester.getSize(all).height, greaterThanOrEqualTo(48));
+    handle.dispose();
+  });
+
+  testWidgets('empty custom setups offer a named add action', (tester) async {
+    await tester.pumpWidget(buildHarness());
+    await tester.pumpAndSettle();
+    expect(find.text('Add sport setup'), findsOneWidget);
+  });
 
   group('Built-in row treatment (AE5)', () {
     testWidgets('Soccer · Standard and Soccer · Youth (U14) render at the top '

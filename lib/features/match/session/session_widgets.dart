@@ -29,11 +29,13 @@ class SessionTopBar extends StatelessWidget {
     required this.indicator,
     required this.indicatorColor,
     required this.clock,
+    this.batteryLevelPct,
     this.onBack,
   });
   final String indicator;
   final Color indicatorColor;
   final String clock;
+  final int? batteryLevelPct;
   final VoidCallback? onBack;
 
   @override
@@ -46,12 +48,15 @@ class SessionTopBar extends StatelessWidget {
       child: Row(
         children: [
           if (onBack != null)
-            GestureDetector(
-              onTap: onBack,
-              child: const Padding(
-                padding: EdgeInsets.only(right: 12),
-                child: Icon(Icons.arrow_back, size: 20, color: T.ink),
+            IconButton(
+              tooltip: 'Back to upcoming matches',
+              icon: const Icon(
+                Icons.arrow_back,
+                size: 20,
+                color: T.ink,
+                semanticLabel: 'Back to upcoming matches',
               ),
+              onPressed: onBack,
             ),
           Container(
             width: 8,
@@ -85,9 +90,17 @@ class SessionTopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          const BatteryIndicator(level: 0.78, size: 11),
-          const SizedBox(width: 4),
-          const Text('78%', style: TextStyle(fontSize: 10, color: T.ink2)),
+          if (batteryLevelPct != null) ...[
+            BatteryIndicator(
+              level: (batteryLevelPct! / 100).clamp(0.0, 1.0),
+              size: 11,
+            ),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            batteryLevelPct == null ? '—' : '$batteryLevelPct%',
+            style: const TextStyle(fontSize: 10, color: T.ink2),
+          ),
         ],
       ),
     );
@@ -303,12 +316,16 @@ class SessionNoticeBanner extends ConsumerWidget {
               ),
             ),
           ),
-          GestureDetector(
-            onTap: () => ref.read(sessionNoticeProvider.notifier).state = null,
-            child: const Padding(
-              padding: EdgeInsets.only(left: 8),
-              child: Icon(Icons.close, size: 14, color: T.ink2),
+          IconButton(
+            tooltip: 'Dismiss session notice',
+            icon: const Icon(
+              Icons.close,
+              size: 14,
+              color: T.ink2,
+              semanticLabel: 'Dismiss session notice',
             ),
+            onPressed: () =>
+                ref.read(sessionNoticeProvider.notifier).state = null,
           ),
         ],
       ),
