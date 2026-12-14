@@ -1,0 +1,116 @@
+{
+  "version": 1,
+  "title": "SST Cam \u2014 Current-state screen board",
+  "kind": "prototype",
+  "description": "Pass 1: real host-GPU emulator screenshots, one row per tab, with horizontal continuations for Teams, Match and Settings. Evidence-based UI/UX audit; no redesign until comments.",
+  "artboards": [
+    {
+      "id": "summary",
+      "title": "00 · Pass 1 top ten audit priorities",
+      "file": "summary.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": -1200
+    },
+    {
+      "id": "main",
+      "title": "01 \u00b7 Main",
+      "file": "main.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "teams",
+      "title": "02 \u00b7 Teams",
+      "file": "teams.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": 1200
+    },
+    {
+      "id": "teams-2",
+      "title": "02 \u00b7 Teams / 2",
+      "file": "teams-2.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 2300,
+      "y": 1200
+    },
+    {
+      "id": "match",
+      "title": "03 \u00b7 Match",
+      "file": "match.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": 2400
+    },
+    {
+      "id": "match-2",
+      "title": "03 \u00b7 Match / 2",
+      "file": "match-2.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 2300,
+      "y": 2400
+    },
+    {
+      "id": "match-3",
+      "title": "03 \u00b7 Match / 3",
+      "file": "match-3.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 4600,
+      "y": 2400
+    },
+    {
+      "id": "video",
+      "title": "04 \u00b7 Video / Library",
+      "file": "video.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": 3600
+    },
+    {
+      "id": "settings",
+      "title": "05 \u00b7 Settings / 1",
+      "file": "settings.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 0,
+      "y": 4800
+    },
+    {
+      "id": "settings-2",
+      "title": "05 \u00b7 Settings / 2",
+      "file": "settings-2.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 2300,
+      "y": 4800
+    },
+    {
+      "id": "settings-3",
+      "title": "05 \u00b7 Settings / 3",
+      "file": "settings-3.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 4600,
+      "y": 4800
+    },
+    {
+      "id": "settings-4",
+      "title": "05 \u00b7 Settings / 4",
+      "file": "settings-4.html",
+      "width": 2200,
+      "height": 1120,
+      "x": 6900,
+      "y": 4800
+    }
+  ]
+}
