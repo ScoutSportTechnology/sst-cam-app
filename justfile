@@ -168,7 +168,9 @@ _run +cmd:
         bash -uc {{ quote(cmd) }}; \
     else \
         docker run --rm -u "$(id -u):$(id -g)" \
-            -e HOME=/home/vscode -e BASE="${BASE:-development}" -e TAG="${TAG:-}" -e CHANNEL="${CHANNEL:-}" \
+            {{fl_cache}} \
+            -e HOME=/home/vscode -e GRADLE_USER_HOME=/home/vscode/.gradle -e PUB_CACHE=/home/vscode/.pub-cache \
+            -e BASE="${BASE:-development}" -e TAG="${TAG:-}" -e CHANNEL="${CHANNEL:-}" \
             -e ANDROID_KEYSTORE_BASE64 -e ANDROID_KEY_ALIAS -e ANDROID_KEY_PASSWORD -e ANDROID_STORE_PASSWORD \
             -e GIT_CONFIG_COUNT=3 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspaces/sst-cam-app \
             -e GIT_CONFIG_KEY_1=safe.directory -e GIT_CONFIG_VALUE_1=/workspaces/sst-cam-app/proto \

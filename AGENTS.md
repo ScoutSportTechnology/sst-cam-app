@@ -37,6 +37,7 @@ Open in VS Code → "Reopen in Container". Docker Compose
 
 - **app** — Flutter SDK, Android SDK, `protoc`, Dart protoc plugin, Node.js 22.
   All `just` commands run inside this container.
+  Containerized `just` recipes must mount `fl_cache` and set `GRADLE_USER_HOME`, or every run downloads the Gradle cache again.
 - **mock-camera-wifi** — RTSP H.264 preview on `:8554` (mediamtx + ffmpeg loop) and
   HTTP recording download on `:8080` (Bearer auth + Range). Simulates the camera's
   WiFi Direct data plane for dev without real hardware.

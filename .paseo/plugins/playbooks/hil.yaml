@@ -1,0 +1,27 @@
+title: App rig hardware integration test
+inputs:
+  goal: { type: string, required: true }
+  duration: { type: string, required: true }
+  scene: { type: string, required: true }
+  rollback: { type: string, required: true }
+steps:
+  - id: approve_hardware
+    gate:
+      question: |
+        Raul: is the scene and rig ready for this app HIL run? Goal: {{ playbook.inputs.goal }}.
+        Expected duration: {{ playbook.inputs.duration }}. Scene: {{ playbook.inputs.scene }}.
+        Uses integration_test/hil/ on the emulator/Bumble rig and real Jetson; may install
+        the dev APK on the rig emulator, never a phone. Rollback: {{ playbook.inputs.rollback }}.
+      choices:
+        approved: { label: Scene ready; run rig test, comment: required }
+        rejected: { label: Do not touch hardware, comment: required }
+    on: { rejected: end }
+  - id: run_hardware
+    needs: [approve_hardware]
+    script: { run: run-hil.sh }
+    timeout: 3h
+  - id: report
+    needs: [run_hardware]
+    role:
+      name: reviewer
+      prompt: "Report the rig integration_test/hil result and confirm Jetson power state off; do not access hardware again."
