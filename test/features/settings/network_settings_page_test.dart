@@ -1,6 +1,8 @@
 // U5 — Settings → Network page: loads the camera's uplink config over BLE,
 // edits it, and applies it back.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +11,10 @@ import 'package:sst_cam_app/core/state/persisted_match_store.dart';
 import 'package:sst_cam_app/core/ble/ble_providers.dart';
 import 'package:sst_cam_app/core/ble/ble_service.dart'
     show BleNetworkConfigUnsupportedException;
+import 'package:sst_cam_app/core/models/command.dart' show DeviceInfoResponse;
 import 'package:sst_cam_app/core/models/network_config.dart';
+import 'package:sst_cam_app/core/wifi/wifi_handoff.dart'
+    show PreviewReachabilityProbe, previewProbeProvider;
 import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
 import 'package:sst_cam_app/core/wifi/wifi_providers.dart'
@@ -116,6 +121,182 @@ class _SwitchingBleService extends MockBleService {
       lanPath: first ? LanPath.ethernet : LanPath.none,
     );
   }
+}
+
+class _DeferredCameraBle extends MockBleService {
+  _DeferredCameraBle() : super(connectionDelay: Duration.zero);
+
+  final setA = Completer<NetworkConfigResult>();
+  final bondA = Completer<void>();
+  final confirmA = Completer<ConfirmLanPathResult>();
+  final confirmedWifiA = Completer<ConfirmPreviewReachableResult>();
+  bool deferBond = false;
+  bool deferSet = false;
+  bool deferConfirm = false;
+  bool deferWifiConfirm = false;
+  bool ethernetHandshake = false;
+  bool connectedWifi = false;
+  bool bConnectedWifi = false;
+  final setDevices = <String>[];
+  final ethernetConfirms = <String>[];
+  final wifiConfirms = <String>[];
+
+  @override
+  Future<NetworkConfigResult> getNetworkConfig(String deviceId) async =>
+      deviceId == 'camera-b'
+      ? NetworkConfigResult(
+          config: NetworkConfig(
+            ethernet: const EthernetUplink(
+              enabled: true,
+              ip: UplinkIp(dhcp: false, address: '10.0.0.22/24'),
+            ),
+            wifi: WifiUplink(enabled: bConnectedWifi, ssid: 'B-Net'),
+          ),
+          ethernetUp: true,
+          ethernetAddress: '10.0.0.22/24',
+          wifiUp: bConnectedWifi,
+          wifiStatus: '',
+          inSharedWifi: bConnectedWifi,
+          currentSsid: bConnectedWifi ? 'B-Net' : '',
+        )
+      : NetworkConfigResult(
+          config: NetworkConfig(
+            ethernet: const EthernetUplink(
+              enabled: true,
+              ip: UplinkIp(dhcp: false, address: '10.0.0.11/24'),
+            ),
+            wifi: WifiUplink(enabled: connectedWifi, ssid: 'Old-Net'),
+          ),
+          ethernetUp: true,
+          ethernetAddress: '10.0.0.11/24',
+          wifiUp: connectedWifi,
+          wifiStatus: '',
+          inSharedWifi: connectedWifi,
+          currentSsid: connectedWifi ? 'Old-Net' : '',
+          lanPath: ethernetHandshake ? LanPath.ethernet : LanPath.none,
+          ethernetEndpoint: ethernetHandshake ? '10.0.0.11' : '',
+          ethernetCredential: ethernetHandshake ? 'preview:secret' : '',
+          ethernetConfirmId: ethernetHandshake ? 7 : 0,
+        );
+
+  @override
+  Future<void> ensureBonded(String deviceId) =>
+      deferBond && deviceId == 'camera-a' ? bondA.future : Future.value();
+
+  @override
+  Future<NetworkConfigResult> setNetworkConfig(
+    String deviceId,
+    NetworkConfig config,
+  ) {
+    setDevices.add(deviceId);
+    return deferSet && deviceId == 'camera-a'
+        ? setA.future
+        : Future.value(
+            NetworkConfigResult(
+              config: config,
+              ethernetUp: false,
+              ethernetAddress: '',
+              wifiUp: false,
+              wifiStatus: '',
+              migrationId: config.wifi.enabled ? 3 : 0,
+              previewEndpoint: config.wifi.enabled ? '10.0.0.11' : '',
+              previewCredential: config.wifi.enabled ? 'preview:secret' : '',
+            ),
+          );
+  }
+
+  @override
+  Future<ConfirmLanPathResult> confirmLanPath(
+    String deviceId, {
+    required int confirmId,
+    required LanPath path,
+    required bool reachable,
+  }) {
+    ethernetConfirms.add(deviceId);
+    return deferConfirm && deviceId == 'camera-a'
+        ? confirmA.future
+        : Future.value(
+            ConfirmLanPathResult(
+              confirmId: confirmId,
+              committedPath: path,
+              committed: reachable,
+            ),
+          );
+  }
+
+  @override
+  Future<ConfirmPreviewReachableResult> confirmPreviewReachable(
+    String deviceId, {
+    required int migrationId,
+    required bool reachable,
+  }) {
+    wifiConfirms.add(deviceId);
+    return deferWifiConfirm && deviceId == 'camera-a'
+        ? confirmedWifiA.future
+        : Future.value(
+            ConfirmPreviewReachableResult(
+              migrationId: migrationId,
+              inSharedWifi: reachable,
+            ),
+          );
+  }
+}
+
+class _ImmediateProbe implements PreviewReachabilityProbe {
+  @override
+  Future<bool> probe(String endpoint, String credential) async => true;
+}
+
+class _DeferredProbe implements PreviewReachabilityProbe {
+  final response = Completer<bool>();
+  @override
+  Future<bool> probe(String endpoint, String credential) => response.future;
+}
+
+Future<(ProviderContainer, _DeferredCameraBle)> _pumpTwoCameras(
+  WidgetTester tester,
+  _DeferredCameraBle ble, {
+  PreviewReachabilityProbe? probe,
+}) async {
+  final container = ProviderContainer(
+    overrides: [
+      bleServiceProvider.overrideWithValue(ble),
+      wifiServiceProvider.overrideWithValue(
+        MockWifiService(mockPhoneSsid: 'New-Net'),
+      ),
+      connectedDeviceInfoProvider('camera-a').overrideWith(
+        (_) async =>
+            const DeviceInfoResponse(deviceId: 'camera-a', protocolVersion: 5),
+      ),
+      connectedDeviceInfoProvider('camera-b').overrideWith(
+        (_) async =>
+            const DeviceInfoResponse(deviceId: 'camera-b', protocolVersion: 5),
+      ),
+      if (probe != null) previewProbeProvider.overrideWithValue(probe),
+    ],
+  );
+  addTearDown(container.dispose);
+  addTearDown(ble.dispose);
+  container.read(activeCameraIdProvider.notifier).state = 'camera-a';
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: const MaterialApp(home: NetworkSettingsPage()),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+  if (!ble.ethernetHandshake) await tester.pumpAndSettle();
+  return (container, ble);
+}
+
+Future<void> _switchToB(
+  WidgetTester tester,
+  ProviderContainer container,
+) async {
+  container.read(activeCameraIdProvider.notifier).state = 'camera-b';
+  await tester.pumpAndSettle();
+  expect(find.text('10.0.0.22/24'), findsWidgets);
 }
 
 Future<void> _pump(WidgetTester tester, MockBleService mock) async {
@@ -276,6 +457,190 @@ void main() {
       expect(find.text('Ethernet'), findsOneWidget);
     },
   );
+
+  testWidgets('late Apply from camera A cannot replace camera B editor', (
+    tester,
+  ) async {
+    final ble = _DeferredCameraBle()..deferSet = true;
+    final (container, _) = await _pumpTwoCameras(tester, ble);
+    await tester.scrollUntilVisible(
+      find.text('Apply'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Apply'));
+    await tester.pump();
+    await _switchToB(tester, container);
+    ble.setA.complete(
+      const NetworkConfigResult(
+        config: NetworkConfig(),
+        ethernetUp: false,
+        ethernetAddress: '',
+        wifiUp: false,
+        wifiStatus: '',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+    expect(find.text('Network config applied'), findsNothing);
+  });
+
+  testWidgets('late Apply error from camera A cannot replace camera B editor', (
+    tester,
+  ) async {
+    final ble = _DeferredCameraBle()..deferSet = true;
+    final (container, _) = await _pumpTwoCameras(tester, ble);
+    await tester.scrollUntilVisible(
+      find.text('Apply'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Apply'));
+    await tester.pump();
+    await _switchToB(tester, container);
+    ble.setA.completeError(Exception('A secret'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+    expect(find.textContaining("Couldn't save"), findsNothing);
+  });
+
+  testWidgets('late bonding on camera A cannot send B credentials to A', (
+    tester,
+  ) async {
+    final ble = _DeferredCameraBle()..deferBond = true;
+    final (container, _) = await _pumpTwoCameras(tester, ble);
+    await tester.enterText(find.byType(TextField).first, 'A password');
+    await tester.tap(find.text('Connect'));
+    await tester.pump();
+    await _switchToB(tester, container);
+    ble.bondA.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(ble.setDevices, isEmpty);
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+  });
+
+  testWidgets('late provision reply from A cannot change B Wi-Fi state', (
+    tester,
+  ) async {
+    final ble = _DeferredCameraBle()
+      ..deferSet = true
+      ..bConnectedWifi = true;
+    final (container, _) = await _pumpTwoCameras(tester, ble);
+    await tester.tap(find.text('Connect'));
+    await tester.pump();
+    await _switchToB(tester, container);
+    ble.setA.complete(
+      const NetworkConfigResult(
+        config: NetworkConfig(),
+        ethernetUp: false,
+        ethernetAddress: '',
+        wifiUp: false,
+        wifiStatus: '',
+        inSharedWifi: true,
+        currentSsid: 'A-Net',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+    expect(find.textContaining('Connected to "B-Net"'), findsOneWidget);
+  });
+
+  testWidgets(
+    'late provision confirmation on A cannot overwrite B credentials',
+    (tester) async {
+      final ble = _DeferredCameraBle()
+        ..deferWifiConfirm = true
+        ..bConnectedWifi = true;
+      final (container, _) = await _pumpTwoCameras(
+        tester,
+        ble,
+        probe: _ImmediateProbe(),
+      );
+      await tester.tap(find.text('Connect'));
+      for (var i = 0; i < 5 && ble.wifiConfirms.isEmpty; i++) {
+        await tester.pump();
+      }
+      expect(ble.wifiConfirms, ['camera-a']);
+      await _switchToB(tester, container);
+      ble.confirmedWifiA.complete(
+        const ConfirmPreviewReachableResult(migrationId: 3, inSharedWifi: true),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('10.0.0.22/24'), findsWidgets);
+      expect(find.textContaining('Connected to "B-Net"'), findsOneWidget);
+    },
+  );
+
+  testWidgets('late Ethernet probe on A cannot confirm against B', (
+    tester,
+  ) async {
+    final ble = _DeferredCameraBle()..ethernetHandshake = true;
+    final probe = _DeferredProbe();
+    final (container, _) = await _pumpTwoCameras(tester, ble, probe: probe);
+    await _switchToB(tester, container);
+    probe.response.complete(true);
+    await tester.pump();
+    await tester.pump();
+    expect(ble.ethernetConfirms, isEmpty);
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+  });
+
+  testWidgets('late Ethernet confirmation on A cannot mark B connected', (
+    tester,
+  ) async {
+    final ble = _DeferredCameraBle()
+      ..ethernetHandshake = true
+      ..deferConfirm = true;
+    final (container, _) = await _pumpTwoCameras(
+      tester,
+      ble,
+      probe: _ImmediateProbe(),
+    );
+    expect(ble.ethernetConfirms, ['camera-a']);
+    await _switchToB(tester, container);
+    ble.confirmA.complete(
+      const ConfirmLanPathResult(
+        confirmId: 7,
+        committedPath: LanPath.ethernet,
+        committed: true,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+    expect(find.text('Connected via Ethernet'), findsNothing);
+    expect(find.textContaining('reach the camera'), findsNothing);
+  });
+
+  testWidgets('late Disconnect from A cannot disable B Wi-Fi', (tester) async {
+    final ble = _DeferredCameraBle()
+      ..connectedWifi = true
+      ..bConnectedWifi = true
+      ..deferSet = true;
+    final (container, _) = await _pumpTwoCameras(tester, ble);
+    await tester.tap(find.text('Disconnect'));
+    await tester.pump();
+    expect(ble.setDevices, ['camera-a']);
+    await _switchToB(tester, container);
+    ble.setA.complete(
+      const NetworkConfigResult(
+        config: NetworkConfig(),
+        ethernetUp: false,
+        ethernetAddress: '',
+        wifiUp: false,
+        wifiStatus: '',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('10.0.0.22/24'), findsWidgets);
+    expect(find.textContaining('Connected to "B-Net"'), findsOneWidget);
+  });
 
   // --- Toggle-intent preservation (correctness / FR-002) -------------------
 

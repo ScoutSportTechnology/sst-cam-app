@@ -151,6 +151,9 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
 
   String? get _deviceId => ref.read(activeCameraIdProvider);
 
+  bool _isCurrentOperation(String deviceId, int gen) =>
+      mounted && _deviceId == deviceId && _loadGen == gen;
+
   /// U10 E5 — best-available signal that Ethernet is a DIFFERENT-subnet uplink
   /// (not the LAN path): the interface is up + addressed AND the arbiter
   /// POSITIVELY committed a non-Ethernet LAN path (WiFi-STA or P2P). LIMITATION:
@@ -366,20 +369,21 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     if (deviceId == null || _status == null) return;
     // A save supersedes any in-flight _load(): bumping the generation makes the
     // load abort before it can clobber the values we are about to push.
-    _loadGen++;
+    final gen = ++_loadGen;
     setState(() => _saving = true);
     try {
       final result = await ref
           .read(bleServiceProvider)
           .setNetworkConfig(deviceId, _collect());
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       // Fold _saving=false into the same setState as _apply (single rebuild).
       _apply(result, clearSaving: true);
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Network config applied')));
     } on BleNetworkConfigUnsupportedException {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _saving = false;
         _error =
@@ -387,7 +391,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
             'the camera firmware to configure its uplink.';
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       // U8: humanize + redact the write failure rather than surfacing raw `$e`.
       setState(() {
         _saving = false;
@@ -418,7 +422,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     // fixed firmware-side by adopting the AP's 802.11d country before joining), so
     // a 2.4 GHz network must be accepted, not rejected up front.
     // Supersede any in-flight load so it can't clobber the transition state.
-    _loadGen++;
+    final gen = ++_loadGen;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -433,7 +437,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       // BLE link (INV6/AE7). If bonding fails the firmware gate would reject the
       // credentials anyway, so surface a friendly error and never send them.
       await ref.read(bleServiceProvider).ensureBonded(deviceId);
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       // Provision ONLY the phone's current SSID (INV1), over DHCP. Preserve the
       // Ethernet editor's stored intent; the STA join begins the migration.
@@ -447,7 +451,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final result = await ref
           .read(bleServiceProvider)
           .setNetworkConfig(deviceId, config);
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       if (!result.isMigrating) {
         // No migration began. Either the camera is ALREADY on this exact network
@@ -482,6 +486,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final reachable = await ref
           .read(previewProbeProvider)
           .probe(result.previewEndpoint, result.previewCredential);
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       // Confirm (reachable) or deny (isolation) by migration-id. A confirm fault
       // is treated as a failed migration (stay in S1).
@@ -500,7 +505,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
           inSharedWifi: false,
         );
       }
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       final success = reachable && confirm.inSharedWifi;
       setState(() {
@@ -525,7 +530,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
         }
       });
     } on BleNetworkConfigUnsupportedException {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         _provisionStatus = FriendlyStatus.forOutcome(
@@ -533,7 +538,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
         );
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       // Classify (e.g. wrong password vs a generic join failure) + redact (U8).
       // A failed SWITCH is destructive — the firmware already reverted to the
       // direct (P2P) connection — so render the clear "reverted to direct" copy
@@ -564,6 +569,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     if (_provisioning) return;
     final deviceId = _deviceId;
     if (deviceId == null || _status == null) return;
+    final gen = _loadGen;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -578,6 +584,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final reachable = await ref
           .read(previewProbeProvider)
           .probe(result.ethernetEndpoint, result.ethernetCredential);
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       // Confirm (reachable) or de-select (unreachable) by the Ethernet confirm
       // id. A confirm fault is treated as a failed selection (not committed).
@@ -598,7 +605,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
           committed: false,
         );
       }
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       final success =
           reachable &&
@@ -618,7 +625,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
               );
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         _ethernetConnected = false;
@@ -638,7 +645,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     final deviceId = _deviceId;
     if (deviceId == null || _status == null) return;
     FocusScope.of(context).unfocus();
-    _loadGen++;
+    final gen = ++_loadGen;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -654,7 +661,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final result = await ref
           .read(bleServiceProvider)
           .setNetworkConfig(deviceId, config);
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         // The arbiter reverted to P2P, so inSharedWifi is now false.
@@ -665,7 +672,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
         _wifiToggleDirty = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         _provisionStatus = FriendlyStatus.fromError(
