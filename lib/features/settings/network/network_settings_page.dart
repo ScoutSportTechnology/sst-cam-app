@@ -678,6 +678,18 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(activeCameraIdProvider, (previous, next) {
+      if (previous == next) return;
+      ++_loadGen; // Invalidate a read from the previous camera.
+      if (next != null) {
+        setState(() {
+          _loading = true;
+          _error = null;
+          _friendly = null;
+        });
+        unawaited(_load());
+      }
+    });
     // WATCH the active camera so a disconnect rebuilds this page (a stale read
     // would keep showing the last camera's uplink after it's gone).
     final deviceId = ref.watch(activeCameraIdProvider);

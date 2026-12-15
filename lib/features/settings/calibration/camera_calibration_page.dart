@@ -219,6 +219,11 @@ class _CameraCalibrationPageState extends ConsumerState<CameraCalibrationPage> {
   @override
   Widget build(BuildContext context) {
     final id = ref.watch(activeCameraIdProvider);
+    ref.listen(activeCameraIdProvider, (previous, next) {
+      if (next != null && next != previous) {
+        ref.read(livePreviewEnabledProvider(next).notifier).state = true;
+      }
+    });
     final connected = id != null;
 
     return Scaffold(

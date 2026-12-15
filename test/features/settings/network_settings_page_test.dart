@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sst_cam_app/core/state/persisted_match_store.dart';
 import 'package:sst_cam_app/core/ble/ble_providers.dart';
 import 'package:sst_cam_app/core/ble/ble_service.dart'
     show BleNetworkConfigUnsupportedException;
@@ -136,27 +138,48 @@ void main() {
     await mock.dispose();
   });
 
-  testWidgets('disconnected network page can open camera discovery', (
+  testWidgets('network reloads after connecting through discovery', (
     tester,
   ) async {
-    final mock = _newMock();
+    SharedPreferences.setMockInitialValues({});
+    final mock = _newMock()..failureRate = 0;
+    addTearDown(mock.dispose);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           bleServiceProvider.overrideWithValue(mock),
-          activeCameraIdProvider.overrideWith((ref) => null),
+          persistedMatchStoreProvider.overrideWithValue(
+            const NoPersistedMatchStore(),
+          ),
+          wifiServiceProvider.overrideWithValue(MockWifiService()),
         ],
         child: const MaterialApp(home: NetworkSettingsPage()),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.textContaining('Connect to a camera'), findsOneWidget);
     expect(find.text('Connect camera'), findsOneWidget);
     await tester.tap(find.text('Connect camera'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(DiscoveryPage), findsOneWidget);
-    await mock.dispose();
+    expect(find.text('sst-cam-0001'), findsOneWidget);
+    await tester.tap(find.text('Connect').first);
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(DiscoveryPage), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Ethernet'), findsOneWidget);
+    expect(find.text('Connect to a camera first.'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Apply'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Apply'), findsOneWidget);
+    await mock.stopScan();
+    await mock.disconnect('SST-CAM-001');
   });
 
   // --- Toggle-intent preservation (correctness / FR-002) -------------------
