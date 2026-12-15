@@ -363,7 +363,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     // twice. This must be the FIRST line, before any setState.
     if (_saving) return;
     final deviceId = _deviceId;
-    if (deviceId == null) return;
+    if (deviceId == null || _status == null) return;
     // A save supersedes any in-flight _load(): bumping the generation makes the
     // load abort before it can clobber the values we are about to push.
     _loadGen++;
@@ -406,7 +406,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     if (_provisioning) return;
     final deviceId = _deviceId;
     final ssid = _phoneSsid;
-    if (deviceId == null || ssid == null) return;
+    if (deviceId == null || ssid == null || _status == null) return;
     // A CHANGE-NETWORKS switch: the camera is connected to one network and the
     // phone has since moved to a different one, so this Connect tears the old STA
     // down before joining the new — destructive on failure (R3). Captured before
@@ -563,7 +563,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
   Future<void> _provisionEthernet(NetworkConfigResult result) async {
     if (_provisioning) return;
     final deviceId = _deviceId;
-    if (deviceId == null) return;
+    if (deviceId == null || _status == null) return;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -636,7 +636,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
   Future<void> _disconnect() async {
     if (_provisioning) return;
     final deviceId = _deviceId;
-    if (deviceId == null) return;
+    if (deviceId == null || _status == null) return;
     FocusScope.of(context).unfocus();
     _loadGen++;
     setState(() {
@@ -681,14 +681,39 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     ref.listen(activeCameraIdProvider, (previous, next) {
       if (previous == next) return;
       ++_loadGen; // Invalidate a read from the previous camera.
-      if (next != null) {
-        setState(() {
-          _loading = true;
-          _error = null;
-          _friendly = null;
-        });
-        unawaited(_load());
-      }
+      _gate.reset(); // Also invalidate its in-flight identity probe.
+      setState(() {
+        _loading = next != null;
+        _saving = false;
+        _provisioning = false;
+        _error = null;
+        _friendly = null;
+        _provisionStatus = null;
+        _lanStatus = null;
+        _connectedSsid = null;
+        _ethernetConnected = false;
+        _ethernetLostNeedsWifi = false;
+        _lastLanPath = LanPath.none;
+        _status = null;
+        _ethEnabled = _ethConfigEnabled = _ethToggleDirty = false;
+        _wifiEnabled = _wifiConfigEnabled = _wifiToggleDirty = false;
+        _ethDhcp = _wifiDhcp = true;
+        _phoneSsid = null;
+        for (final controller in [
+          _ethAddress,
+          _ethGateway,
+          _ethDns,
+          _wifiSsid,
+          _wifiPassword,
+          _wifiAddress,
+          _wifiGateway,
+          _wifiDns,
+          _provisionPassword,
+        ]) {
+          controller.clear();
+        }
+      });
+      if (next != null) unawaited(_load());
     });
     // WATCH the active camera so a disconnect rebuilds this page (a stale read
     // would keep showing the last camera's uplink after it's gone).
@@ -765,7 +790,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
                       ),
                     ),
                   ),
-                if (supportsProvisioning) ...[
+                if (_status != null && supportsProvisioning) ...[
                   _ProvisioningCard(
                     phoneSsid: _phoneSsid,
                     passwordController: _provisionPassword,
@@ -800,21 +825,23 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
                     ),
                   const SizedBox(height: 24),
                 ],
-                const _AdvancedHeader(),
-                const SizedBox(height: 8),
-                Text(
-                  'The camera streams to the cloud over this uplink — separate '
-                  'from the WiFi-Direct link used for control + live preview.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                _ethernetSection(context),
-                const SizedBox(height: 24),
-                WfButton(
-                  label: _saving ? 'Saving…' : 'Apply',
-                  variant: WfButtonVariant.primary,
-                  onPressed: _saving ? null : _save,
-                ),
+                if (_status != null) ...[
+                  const _AdvancedHeader(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'The camera streams to the cloud over this uplink — separate '
+                    'from the WiFi-Direct link used for control + live preview.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 16),
+                  _ethernetSection(context),
+                  const SizedBox(height: 24),
+                  WfButton(
+                    label: _saving ? 'Saving…' : 'Apply',
+                    variant: WfButtonVariant.primary,
+                    onPressed: _saving ? null : _save,
+                  ),
+                ],
               ],
             ),
     );

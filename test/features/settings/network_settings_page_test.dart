@@ -78,6 +78,46 @@ class _ScriptedBleService extends MockBleService {
   );
 }
 
+class _SwitchingBleService extends MockBleService {
+  _SwitchingBleService()
+    : super(
+        scanDeviceAppearDelays: const [Duration.zero],
+        connectionDelay: Duration.zero,
+      );
+
+  int aReads = 0;
+  bool failB = true;
+
+  @override
+  Future<NetworkConfigResult> getNetworkConfig(String deviceId) async {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    if (deviceId == 'camera-b') {
+      if (failB) throw Exception('B read failed');
+      return const NetworkConfigResult(
+        config: NetworkConfig(),
+        ethernetUp: false,
+        ethernetAddress: '',
+        wifiUp: false,
+        wifiStatus: '',
+      );
+    }
+    final first = aReads++ == 0;
+    return NetworkConfigResult(
+      config: const NetworkConfig(
+        ethernet: EthernetUplink(
+          enabled: true,
+          ip: UplinkIp(dhcp: false, address: '10.0.0.9/24'),
+        ),
+      ),
+      ethernetUp: first,
+      ethernetAddress: first ? '10.0.0.9/24' : '',
+      wifiUp: false,
+      wifiStatus: '',
+      lanPath: first ? LanPath.ethernet : LanPath.none,
+    );
+  }
+}
+
 Future<void> _pump(WidgetTester tester, MockBleService mock) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -181,6 +221,61 @@ void main() {
     await mock.stopScan();
     await mock.disconnect('SST-CAM-001');
   });
+
+  testWidgets(
+    'switching cameras clears LAN history and failed reads cannot edit the old camera',
+    (tester) async {
+      final mock = _SwitchingBleService();
+      addTearDown(mock.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          bleServiceProvider.overrideWithValue(mock),
+          wifiServiceProvider.overrideWithValue(
+            MockWifiService(mockPhoneSsid: null),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(activeCameraIdProvider.notifier).state = 'camera-a';
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: NetworkSettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('10.0.0.9/24'), findsWidgets);
+      expect(
+        find.widgetWithText(TextField, 'IP address (CIDR, e.g. 10.0.0.5/24)'),
+        findsOneWidget,
+      );
+
+      // Switching directly to B must not treat A's Ethernet as B's previous path.
+      container.read(activeCameraIdProvider.notifier).state = 'camera-b';
+      await tester.pump();
+      expect(find.text('10.0.0.9/24'), findsNothing);
+      expect(
+        find.widgetWithText(TextField, 'IP address (CIDR, e.g. 10.0.0.5/24)'),
+        findsNothing,
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining("Couldn't read the camera's network settings"),
+        findsOneWidget,
+      );
+      expect(find.text('Ethernet'), findsNothing);
+      expect(find.text('Apply'), findsNothing);
+
+      // B's subsequent successful read has no Ethernet-loss event to report.
+      mock.failB = false;
+      container.read(activeCameraIdProvider.notifier).state = null;
+      await tester.pump();
+      container.read(activeCameraIdProvider.notifier).state = 'camera-b';
+      await tester.pumpAndSettle();
+      expect(find.textContaining('connect to Wi-Fi'), findsNothing);
+      expect(find.text('Ethernet'), findsOneWidget);
+    },
+  );
 
   // --- Toggle-intent preservation (correctness / FR-002) -------------------
 

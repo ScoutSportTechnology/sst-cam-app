@@ -88,6 +88,12 @@ class LanReachabilityGate {
   /// True only after the identity probe has passed against the committed LAN.
   bool get isConnected => _status == LanConnectivityStatus.connected;
 
+  /// Forget the previous camera and invalidate any in-flight identity probe.
+  void reset() {
+    ++_generation;
+    _set(LanConnectivityStatus.offline, LanPath.none, '');
+  }
+
   /// Feed a plain-Get / Set / notification result. Runs the identity probe when
   /// the committed LAN path carries a credential; otherwise resolves
   /// synchronously. Never throws (the probe swallows its own failures).
