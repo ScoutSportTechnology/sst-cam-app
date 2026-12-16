@@ -206,7 +206,7 @@ repos (proto, firmware, app); **levels are tags, not branches**:
 - **stable** (`vX.Y.Z`) — merge `release/X.Y.Z → main`: the last rc's production APK promoted unchanged (SHA-256 verified).
 - **hotfix** — `hotfix/X.Y.Z+1` from `main` → PR to `main` → `vX.Y.(Z+1)` → PR `main → development`.
 
-**PR gate:** run `just ci` locally before opening a PR. `.github/workflows/ci.yml`
+**PR gate:** agent jobs run `just ci` locally before opening a PR; playbook runs run only the tests for what they changed and leave the full suite to GitHub CI. `.github/workflows/ci.yml`
 runs required jobs `lint`, `compile`, `test` on PRs to `development`,
 `release/**`, and `main`. `lint` always runs (format, analysis, shellcheck,
 **proto pin check**); `compile` and `test` skip docs-only and `main` PRs.
