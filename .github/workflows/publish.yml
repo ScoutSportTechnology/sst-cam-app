@@ -38,17 +38,22 @@ permissions:
   contents: write
   packages: read
 
+env:
+  IMAGE: ghcr.io/scoutsporttechnology/sst-cam-app-devcontainer
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          ref: ${{ github.workflow == 'publish' && format('refs/tags/{0}', inputs.tag) || github.sha }}
           fetch-depth: 0
           submodules: recursive
+      # In a called workflow the github context is the caller's: a release.yml dispatch
+      # also reports workflow_dispatch, but github.workflow is 'release', not 'publish'.
       - name: Validate manual re-publish tag
-        if: github.event_name == 'workflow_dispatch'
+        if: github.workflow == 'publish'
         env:
           TAG: ${{ inputs.tag }}
         run: |
@@ -60,7 +65,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: devcontainers/ci@v0.3
+      # Build in the prebuilt dev container image with plain docker run, as ci.yml does;
+      # devcontainers/ci layers a features build through compose bake, which the runner refuses.
+      - run: docker pull "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)"
+      - name: Build release APK
         env:
           TAG: ${{ inputs.tag }}
           CHANNEL: ${{ contains(inputs.tag, '-alpha.') && 'alpha' || contains(inputs.tag, '-beta.') && 'beta' || 'rc' }}
@@ -68,16 +76,19 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-        with:
-          push: never
-          env: |
-            TAG
-            CHANNEL
-            ANDROID_KEYSTORE_BASE64
-            ANDROID_KEY_ALIAS
-            ANDROID_KEY_PASSWORD
-            ANDROID_STORE_PASSWORD
-          runCmd: just build
+        run: |
+          mkdir -p .ci-cache/pub .ci-cache/gradle
+          docker run --rm --user root -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache \
+            "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" bash -c \
+            'cp -a /home/vscode/.pub-cache-seed/. /home/vscode/.pub-cache/ && chown -R vscode:vscode /home/vscode/.pub-cache'
+          docker run --rm --user root -e HOME=/home/vscode -v "$PWD":/workspaces/sst-cam-app -w /workspaces/sst-cam-app \
+            -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
+            -e TAG -e CHANNEL -e ANDROID_KEYSTORE_BASE64 -e ANDROID_KEY_ALIAS -e ANDROID_KEY_PASSWORD -e ANDROID_STORE_PASSWORD \
+            -e GIT_CONFIG_COUNT=3 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspaces/sst-cam-app \
+            -e GIT_CONFIG_KEY_1=safe.directory -e GIT_CONFIG_VALUE_1=/workspaces/sst-cam-app/proto \
+            -e GIT_CONFIG_KEY_2=safe.directory -e GIT_CONFIG_VALUE_2=/home/vscode/flutter \
+            "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" just build
+          sudo chown -R "$(id -u):$(id -g)" dist
       - name: Publish release
         uses: ScoutSportTechnology/.github/actions/publish-release@v1.1.0
         with:
