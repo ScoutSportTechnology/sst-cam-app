@@ -32,7 +32,7 @@ class WfChip extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w600,
               color: fg,
               letterSpacing: 0.2,

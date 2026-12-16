@@ -141,7 +141,7 @@ class _ConnectCameraBannerState extends ConsumerState<ConnectCameraBanner> {
                                 'You can still manage users, sport setups, '
                                 'and streaming destinations.',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: reconnecting ? T.warn : T.ink2,
                         height: 1.4,
                       ),

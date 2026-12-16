@@ -502,7 +502,7 @@ class _LiveBadge extends StatelessWidget {
                 : 'LIVE · ${s.fps.toStringAsFixed(0)} FPS · ${s.kbps.toStringAsFixed(0)} KB/S',
             style: const TextStyle(
               fontFamily: T.mono,
-              fontSize: 9,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: T.accent,
               letterSpacing: 0.5,

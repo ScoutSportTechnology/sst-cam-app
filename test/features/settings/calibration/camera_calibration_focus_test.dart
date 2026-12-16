@@ -12,6 +12,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sst_cam_app/core/state/persisted_match_store.dart';
 import 'package:sst_cam_app/core/ble/ble_providers.dart';
 import 'package:sst_cam_app/core/models/command.dart' show CameraFocusMode;
 import 'package:sst_cam_app/core/models/wifi.dart';
@@ -19,6 +21,7 @@ import 'package:sst_cam_app/core/widgets/wf_card.dart';
 import 'package:sst_cam_app/core/wifi/wifi_providers.dart';
 import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
+import 'package:sst_cam_app/features/discovery/discovery_page.dart';
 import 'package:sst_cam_app/features/settings/calibration/camera_calibration_page.dart';
 import 'package:sst_cam_app/mock/emulator/mock_ble_service.dart';
 import 'package:sst_cam_app/mock/emulator/mock_wifi_service.dart';
@@ -77,6 +80,55 @@ Future<void> _toggleAf(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'calibration enables preview after connecting through discovery',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final ble = _newMock();
+      addTearDown(ble.dispose);
+      late ProviderContainer container;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            bleServiceProvider.overrideWithValue(ble),
+            persistedMatchStoreProvider.overrideWithValue(
+              const NoPersistedMatchStore(),
+            ),
+            wifiServiceProvider.overrideWithValue(MockWifiService()),
+            previewDescriptorProvider(_kDeviceId).overrideWith((_) => null),
+            wifiConnectionStateProvider(
+              _kDeviceId,
+            ).overrideWith((_) => Stream.value(WifiDirectState.idle)),
+          ],
+          child: Builder(
+            builder: (context) {
+              container = ProviderScope.containerOf(context);
+              return const MaterialApp(home: CameraCalibrationPage());
+            },
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Connect camera'), findsOneWidget);
+      expect(container.read(livePreviewEnabledProvider(_kDeviceId)), isFalse);
+      await tester.tap(find.text('Connect camera'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(DiscoveryPage), findsOneWidget);
+      expect(find.text('sst-cam-0001'), findsOneWidget);
+      await tester.tap(find.text('Connect').first);
+      await tester.pump();
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(DiscoveryPage), findsNothing);
+      expect(find.text('White balance'), findsOneWidget);
+      expect(container.read(livePreviewEnabledProvider(_kDeviceId)), isTrue);
+      await ble.stopScan();
+      await ble.disconnect(_kDeviceId);
+    },
+  );
+
   testWidgets(
     'toggle to auto sends the mode command and shows auto after the echo',
     (tester) async {

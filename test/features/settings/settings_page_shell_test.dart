@@ -16,6 +16,7 @@ import 'package:sst_cam_app/mock/emulator/mock_ble_service.dart';
 import 'package:sst_cam_app/core/models/device.dart';
 import 'package:sst_cam_app/features/discovery/discovery_page.dart';
 import 'package:sst_cam_app/features/settings/settings_page.dart';
+import 'package:sst_cam_app/features/settings/calibration/camera_calibration_page.dart';
 import 'package:sst_cam_app/features/camera/camera_state.dart'
     show activeCameraIdProvider;
 import 'package:sst_cam_app/features/settings/users/users_state.dart'
@@ -116,8 +117,9 @@ void main() {
           200,
         );
         expect(find.text('Streaming destinations'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Theme'), 200);
-        expect(find.text('Theme'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('About'), 200);
+        expect(find.text('Theme'), findsNothing);
+        expect(find.text('Permissions'), findsNothing);
       },
     );
   });
@@ -167,9 +169,9 @@ void main() {
         );
         expect(find.text('Streaming destinations'), findsOneWidget);
         // App section rows are inline at the bottom.
-        await tester.scrollUntilVisible(find.text('Theme'), 200);
-        expect(find.text('Theme'), findsOneWidget);
-        expect(find.text('Permissions'), findsOneWidget);
+        await tester.scrollUntilVisible(find.text('About'), 200);
+        expect(find.text('Theme'), findsNothing);
+        expect(find.text('Permissions'), findsNothing);
         expect(find.text('About'), findsOneWidget);
 
         // Removed cards from prior shell are gone.
@@ -197,6 +199,20 @@ void main() {
         expect(cameraPos < userHeaderPos, isTrue);
       },
     );
+  });
+
+  testWidgets('Calibration opens camera calibration without an index', (
+    tester,
+  ) async {
+    final mock = _newMock();
+    addTearDown(mock.dispose);
+    await tester.pumpWidget(buildHarness(service: mock));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Calibration'), 200);
+    await tester.tap(find.text('Calibration'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CameraCalibrationPage), findsOneWidget);
+    expect(find.text('Camera calibration'), findsOneWidget);
   });
 
   group('Settings shell — connection-state transition', () {

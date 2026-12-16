@@ -44,7 +44,7 @@ class SstCamApp extends StatelessWidget {
       textTheme: const TextTheme(
         bodyLarge: TextStyle(color: T.ink, fontSize: 14, height: 1.4),
         bodyMedium: TextStyle(color: T.ink, fontSize: 13, height: 1.4),
-        bodySmall: TextStyle(color: T.ink2, fontSize: 11, height: 1.4),
+        bodySmall: TextStyle(color: T.ink2, fontSize: 12, height: 1.4),
         titleLarge: TextStyle(
           color: T.ink,
           fontSize: 20,
@@ -86,7 +86,7 @@ class SstCamApp extends StatelessWidget {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: selected ? T.accent : T.ink2,
             letterSpacing: 0.2,

@@ -186,7 +186,7 @@ class _VideoMatchDetailPageState extends ConsumerState<VideoMatchDetailPage> {
             Text('${match.teamName} vs ${opponentDisplayName(match.opponent)}'),
             Text(
               '${match.date}${match.result.isNotEmpty ? ' · ${match.result}' : ''}',
-              style: const TextStyle(fontSize: 11, color: T.ink2),
+              style: const TextStyle(fontSize: 12, color: T.ink2),
             ),
           ],
         ),
@@ -527,7 +527,7 @@ class _Scrubber extends StatelessWidget {
                   '$m:$s',
                   style: const TextStyle(
                     fontFamily: T.mono,
-                    fontSize: 11,
+                    fontSize: 12,
                     color: T.ink,
                   ),
                 ),
@@ -535,7 +535,7 @@ class _Scrubber extends StatelessWidget {
                   totalLabel,
                   style: const TextStyle(
                     fontFamily: T.mono,
-                    fontSize: 11,
+                    fontSize: 12,
                     color: T.ink2,
                   ),
                 ),
@@ -564,7 +564,7 @@ class _EventsHeader extends StatelessWidget {
           Text(
             'Events · $total',
             style: const TextStyle(
-              fontSize: 10,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: T.ink2,
               letterSpacing: 0.6,

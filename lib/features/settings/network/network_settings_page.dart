@@ -15,6 +15,7 @@ import '../../../core/widgets/wf_button.dart';
 import '../../../core/wifi/wifi_handoff.dart' show previewProbeProvider;
 import '../../../core/wifi/wifi_providers.dart' show wifiServiceProvider;
 import '../../camera/camera_state.dart' show activeCameraIdProvider;
+import '../../discovery/discovery_page.dart';
 import 'lan_reachability_gate.dart';
 
 /// Settings → Network. Two distinct affordances:
@@ -149,6 +150,9 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
   }
 
   String? get _deviceId => ref.read(activeCameraIdProvider);
+
+  bool _isCurrentOperation(String deviceId, int gen) =>
+      mounted && _deviceId == deviceId && _loadGen == gen;
 
   /// U10 E5 — best-available signal that Ethernet is a DIFFERENT-subnet uplink
   /// (not the LAN path): the interface is up + addressed AND the arbiter
@@ -362,23 +366,24 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     // twice. This must be the FIRST line, before any setState.
     if (_saving) return;
     final deviceId = _deviceId;
-    if (deviceId == null) return;
+    if (deviceId == null || _status == null) return;
     // A save supersedes any in-flight _load(): bumping the generation makes the
     // load abort before it can clobber the values we are about to push.
-    _loadGen++;
+    final gen = ++_loadGen;
     setState(() => _saving = true);
     try {
       final result = await ref
           .read(bleServiceProvider)
           .setNetworkConfig(deviceId, _collect());
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       // Fold _saving=false into the same setState as _apply (single rebuild).
       _apply(result, clearSaving: true);
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Network config applied')));
     } on BleNetworkConfigUnsupportedException {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _saving = false;
         _error =
@@ -386,7 +391,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
             'the camera firmware to configure its uplink.';
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       // U8: humanize + redact the write failure rather than surfacing raw `$e`.
       setState(() {
         _saving = false;
@@ -405,7 +410,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     if (_provisioning) return;
     final deviceId = _deviceId;
     final ssid = _phoneSsid;
-    if (deviceId == null || ssid == null) return;
+    if (deviceId == null || ssid == null || _status == null) return;
     // A CHANGE-NETWORKS switch: the camera is connected to one network and the
     // phone has since moved to a different one, so this Connect tears the old STA
     // down before joining the new — destructive on failure (R3). Captured before
@@ -417,7 +422,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     // fixed firmware-side by adopting the AP's 802.11d country before joining), so
     // a 2.4 GHz network must be accepted, not rejected up front.
     // Supersede any in-flight load so it can't clobber the transition state.
-    _loadGen++;
+    final gen = ++_loadGen;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -432,7 +437,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       // BLE link (INV6/AE7). If bonding fails the firmware gate would reject the
       // credentials anyway, so surface a friendly error and never send them.
       await ref.read(bleServiceProvider).ensureBonded(deviceId);
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       // Provision ONLY the phone's current SSID (INV1), over DHCP. Preserve the
       // Ethernet editor's stored intent; the STA join begins the migration.
@@ -446,7 +451,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final result = await ref
           .read(bleServiceProvider)
           .setNetworkConfig(deviceId, config);
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       if (!result.isMigrating) {
         // No migration began. Either the camera is ALREADY on this exact network
@@ -481,6 +486,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final reachable = await ref
           .read(previewProbeProvider)
           .probe(result.previewEndpoint, result.previewCredential);
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       // Confirm (reachable) or deny (isolation) by migration-id. A confirm fault
       // is treated as a failed migration (stay in S1).
@@ -499,7 +505,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
           inSharedWifi: false,
         );
       }
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       final success = reachable && confirm.inSharedWifi;
       setState(() {
@@ -524,7 +530,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
         }
       });
     } on BleNetworkConfigUnsupportedException {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         _provisionStatus = FriendlyStatus.forOutcome(
@@ -532,7 +538,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
         );
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       // Classify (e.g. wrong password vs a generic join failure) + redact (U8).
       // A failed SWITCH is destructive — the firmware already reverted to the
       // direct (P2P) connection — so render the clear "reverted to direct" copy
@@ -562,7 +568,8 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
   Future<void> _provisionEthernet(NetworkConfigResult result) async {
     if (_provisioning) return;
     final deviceId = _deviceId;
-    if (deviceId == null) return;
+    if (deviceId == null || _status == null) return;
+    final gen = _loadGen;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -577,6 +584,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final reachable = await ref
           .read(previewProbeProvider)
           .probe(result.ethernetEndpoint, result.ethernetCredential);
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       // Confirm (reachable) or de-select (unreachable) by the Ethernet confirm
       // id. A confirm fault is treated as a failed selection (not committed).
@@ -597,7 +605,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
           committed: false,
         );
       }
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
 
       final success =
           reachable &&
@@ -617,7 +625,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
               );
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         _ethernetConnected = false;
@@ -635,9 +643,9 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
   Future<void> _disconnect() async {
     if (_provisioning) return;
     final deviceId = _deviceId;
-    if (deviceId == null) return;
+    if (deviceId == null || _status == null) return;
     FocusScope.of(context).unfocus();
-    _loadGen++;
+    final gen = ++_loadGen;
     setState(() {
       _provisioning = true;
       _provisionStatus = null;
@@ -653,7 +661,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
       final result = await ref
           .read(bleServiceProvider)
           .setNetworkConfig(deviceId, config);
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         // The arbiter reverted to P2P, so inSharedWifi is now false.
@@ -664,7 +672,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
         _wifiToggleDirty = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!_isCurrentOperation(deviceId, gen)) return;
       setState(() {
         _provisioning = false;
         _provisionStatus = FriendlyStatus.fromError(
@@ -677,6 +685,43 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(activeCameraIdProvider, (previous, next) {
+      if (previous == next) return;
+      ++_loadGen; // Invalidate a read from the previous camera.
+      _gate.reset(); // Also invalidate its in-flight identity probe.
+      setState(() {
+        _loading = next != null;
+        _saving = false;
+        _provisioning = false;
+        _error = null;
+        _friendly = null;
+        _provisionStatus = null;
+        _lanStatus = null;
+        _connectedSsid = null;
+        _ethernetConnected = false;
+        _ethernetLostNeedsWifi = false;
+        _lastLanPath = LanPath.none;
+        _status = null;
+        _ethEnabled = _ethConfigEnabled = _ethToggleDirty = false;
+        _wifiEnabled = _wifiConfigEnabled = _wifiToggleDirty = false;
+        _ethDhcp = _wifiDhcp = true;
+        _phoneSsid = null;
+        for (final controller in [
+          _ethAddress,
+          _ethGateway,
+          _ethDns,
+          _wifiSsid,
+          _wifiPassword,
+          _wifiAddress,
+          _wifiGateway,
+          _wifiDns,
+          _provisionPassword,
+        ]) {
+          controller.clear();
+        }
+      });
+      if (next != null) unawaited(_load());
+    });
     // WATCH the active camera so a disconnect rebuilds this page (a stale read
     // would keep showing the last camera's uplink after it's gone).
     final deviceId = ref.watch(activeCameraIdProvider);
@@ -685,12 +730,24 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
     if (deviceId == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Network')),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Connect to a camera to configure its network.',
-              textAlign: TextAlign.center,
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Connect to a camera to configure its network.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                WfButton(
+                  label: 'Connect camera',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DiscoveryPage()),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -740,7 +797,7 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
                       ),
                     ),
                   ),
-                if (supportsProvisioning) ...[
+                if (_status != null && supportsProvisioning) ...[
                   _ProvisioningCard(
                     phoneSsid: _phoneSsid,
                     passwordController: _provisionPassword,
@@ -775,21 +832,23 @@ class _NetworkSettingsPageState extends ConsumerState<NetworkSettingsPage> {
                     ),
                   const SizedBox(height: 24),
                 ],
-                const _AdvancedHeader(),
-                const SizedBox(height: 8),
-                Text(
-                  'The camera streams to the cloud over this uplink — separate '
-                  'from the WiFi-Direct link used for control + live preview.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                _ethernetSection(context),
-                const SizedBox(height: 24),
-                WfButton(
-                  label: _saving ? 'Saving…' : 'Apply',
-                  variant: WfButtonVariant.primary,
-                  onPressed: _saving ? null : _save,
-                ),
+                if (_status != null) ...[
+                  const _AdvancedHeader(),
+                  const SizedBox(height: 8),
+                  Text(
+                    'The camera streams to the cloud over this uplink — separate '
+                    'from the WiFi-Direct link used for control + live preview.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 16),
+                  _ethernetSection(context),
+                  const SizedBox(height: 24),
+                  WfButton(
+                    label: _saving ? 'Saving…' : 'Apply',
+                    variant: WfButtonVariant.primary,
+                    onPressed: _saving ? null : _save,
+                  ),
+                ],
               ],
             ),
     );
@@ -1125,7 +1184,7 @@ class _FriendlyBanner extends StatelessWidget {
                         status.debugDetail!,
                         style: const TextStyle(
                           fontFamily: T.mono,
-                          fontSize: 11,
+                          fontSize: 12,
                           color: T.ink2,
                         ),
                       ),

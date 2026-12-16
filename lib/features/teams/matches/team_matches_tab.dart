@@ -129,8 +129,8 @@ class _MatchRow extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 36,
-                  height: 36,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                     border: Border.all(
                       color: isUpcoming ? T.accent : T.hair,
@@ -163,7 +163,7 @@ class _MatchRow extends StatelessWidget {
                                 match.result.substring(2),
                                 style: const TextStyle(
                                   fontFamily: T.mono,
-                                  fontSize: 9,
+                                  fontSize: 12,
                                   color: T.ink2,
                                   height: 1,
                                 ),
@@ -200,7 +200,7 @@ class _MatchRow extends StatelessWidget {
                         isUpcoming
                             ? match.date
                             : '${match.date} · ${match.clips} clips · ${match.sizeMb} MB',
-                        style: const TextStyle(fontSize: 11, color: T.ink2),
+                        style: const TextStyle(fontSize: 12, color: T.ink2),
                       ),
                     ],
                   ),

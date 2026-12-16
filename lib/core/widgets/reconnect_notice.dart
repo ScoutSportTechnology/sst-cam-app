@@ -56,7 +56,7 @@ class ReconnectFailureNotice extends ConsumerWidget {
                 Text(
                   'The camera runs an incompatible protocol version. Update '
                   'the app or the camera firmware, then reconnect.',
-                  style: TextStyle(fontSize: 11, color: T.ink2, height: 1.35),
+                  style: TextStyle(fontSize: 12, color: T.ink2, height: 1.35),
                 ),
               ],
             ),

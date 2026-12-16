@@ -206,7 +206,7 @@ class _DestinationRow extends StatelessWidget {
                     destination.protocol.displayLabel,
                     style: const TextStyle(
                       fontFamily: T.mono,
-                      fontSize: 11,
+                      fontSize: 12,
                       color: T.ink2,
                       letterSpacing: 0.4,
                     ),

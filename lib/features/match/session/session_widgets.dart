@@ -73,7 +73,7 @@ class SessionTopBar extends StatelessWidget {
           Text(
             indicator,
             style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: indicatorColor,
               letterSpacing: 0.6,
@@ -99,7 +99,7 @@ class SessionTopBar extends StatelessWidget {
           ],
           Text(
             batteryLevelPct == null ? '—' : '$batteryLevelPct%',
-            style: const TextStyle(fontSize: 10, color: T.ink2),
+            style: const TextStyle(fontSize: 12, color: T.ink2),
           ),
         ],
       ),
@@ -191,7 +191,7 @@ class _PreviewUnavailablePlaceholder extends StatelessWidget {
                 const Text(
                   'Preview not available',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12,
                     color: T.ink2,
                     fontWeight: FontWeight.w500,
                   ),
@@ -223,7 +223,7 @@ class _PreviewUnavailablePlaceholder extends StatelessWidget {
                       '${matchState.phaseLabel} · ${matchState.clockText}',
                       style: const TextStyle(
                         fontFamily: T.mono,
-                        fontSize: 10,
+                        fontSize: 12,
                         color: T.ink2,
                       ),
                     ),
@@ -261,7 +261,7 @@ class _ScoreBlock extends StatelessWidget {
         Text(
           label,
           style: const TextStyle(
-            fontSize: 9,
+            fontSize: 12,
             color: T.ink2,
             fontWeight: FontWeight.w600,
           ),
@@ -310,7 +310,7 @@ class SessionNoticeBanner extends ConsumerWidget {
             child: Text(
               notice,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: T.ink2,
               ),
@@ -354,7 +354,7 @@ class SessionEndedBanner extends StatelessWidget {
         'Match ended · tap back to return to upcoming',
         textAlign: TextAlign.center,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
           color: T.accent,
           letterSpacing: 0.5,
@@ -397,7 +397,7 @@ class SessionEventLogRow extends StatelessWidget {
               style: const TextStyle(fontSize: 12, color: T.ink),
             ),
           ),
-          const Text('edit', style: TextStyle(fontSize: 11, color: T.ink2)),
+          const Text('edit', style: TextStyle(fontSize: 12, color: T.ink2)),
         ],
       ),
     );

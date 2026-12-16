@@ -567,7 +567,7 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
                               Text(
                                 o.sub,
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: 12,
                                   color: T.ink2,
                                   fontFamily: T.mono,
                                 ),
@@ -613,7 +613,7 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
                     const Text(
                       'rendered on camera',
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: T.ink3,
                         fontFamily: T.mono,
                       ),

@@ -102,7 +102,7 @@ class _LeaderboardTable extends StatelessWidget {
     int mins(int n) => 380 + (n * 17 % 160);
 
     final headerStyle = const TextStyle(
-      fontSize: 10,
+      fontSize: 12,
       fontWeight: FontWeight.w700,
       color: T.ink2,
       fontFamily: T.mono,
@@ -169,7 +169,7 @@ class _LeaderboardTable extends StatelessWidget {
                       style: const TextStyle(
                         fontFamily: T.mono,
                         fontWeight: FontWeight.w700,
-                        fontSize: 11,
+                        fontSize: 12,
                         color: T.ink,
                       ),
                     ),

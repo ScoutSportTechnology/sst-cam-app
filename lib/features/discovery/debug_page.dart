@@ -280,7 +280,7 @@ class _Row extends StatelessWidget {
             secondary,
             style: const TextStyle(
               color: T.ink2,
-              fontSize: 11,
+              fontSize: 12,
               fontFamily: T.mono,
             ),
           ),

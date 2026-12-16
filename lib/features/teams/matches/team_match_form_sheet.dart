@@ -447,7 +447,7 @@ class _KindToggle extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(sub, style: const TextStyle(fontSize: 11, color: T.ink2)),
+                Text(sub, style: const TextStyle(fontSize: 12, color: T.ink2)),
               ],
             ),
           ),

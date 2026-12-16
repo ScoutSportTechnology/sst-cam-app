@@ -114,7 +114,10 @@ class TeamMatch {
   /// `'W'` / `'L'` / `'D'` — empty for upcoming matches with no result yet.
   String get outcome => result.isEmpty ? '' : result.substring(0, 1);
 
-  bool get isPlayed => kind == MatchKind.past && result.isNotEmpty;
+  bool get isPlayed =>
+      kind == MatchKind.past &&
+      (outcome == 'W' || outcome == 'L' || outcome == 'D') &&
+      TeamStats._parseScore(result) != null;
 }
 
 /// Aggregate stats computed from a team's match list. The camera no longer

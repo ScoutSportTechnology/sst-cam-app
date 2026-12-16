@@ -65,6 +65,27 @@ NetworkConfigResult _result({
 );
 
 void main() {
+  test(
+    'reset prevents an old camera probe from reconnecting the new camera',
+    () async {
+      final probe = _GatedProbe();
+      final gate = LanReachabilityGate(probe: probe, onChange: () {});
+      final pending = gate.submit(
+        _result(
+          lanPath: LanPath.ethernet,
+          ethernetEndpoint: '10.0.0.9',
+          ethernetCredential: 'preview:old',
+        ),
+      );
+      expect(gate.status, LanConnectivityStatus.reconnecting);
+      gate.reset();
+      probe.completers.single.complete(true);
+      await pending;
+      expect(gate.status, LanConnectivityStatus.offline);
+      expect(gate.path, LanPath.none);
+    },
+  );
+
   test('committed WiFi-STA LAN, probe returns 2xx → connected', () async {
     final gate = LanReachabilityGate(
       probe: _ScriptProbe([true]),

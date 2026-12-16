@@ -12,6 +12,7 @@ import '../../../core/widgets/wf_card.dart';
 import '../../../core/wifi/wifi_providers.dart' show livePreviewEnabledProvider;
 import '../../camera/camera_state.dart'
     show activeCameraIdProvider, modalPreviewActiveProvider;
+import '../../discovery/discovery_page.dart';
 
 /// Diagnostic → Calibration → Camera: tune the postprocessor white-balance gains
 /// against the live preview to neutralize the IMX477 magenta cast.
@@ -218,6 +219,11 @@ class _CameraCalibrationPageState extends ConsumerState<CameraCalibrationPage> {
   @override
   Widget build(BuildContext context) {
     final id = ref.watch(activeCameraIdProvider);
+    ref.listen(activeCameraIdProvider, (previous, next) {
+      if (next != null && next != previous) {
+        ref.read(livePreviewEnabledProvider(next).notifier).state = true;
+      }
+    });
     final connected = id != null;
 
     return Scaffold(
@@ -227,12 +233,26 @@ class _CameraCalibrationPageState extends ConsumerState<CameraCalibrationPage> {
         backgroundColor: T.bg,
       ),
       body: !connected
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Connect to a camera to calibrate its color.',
-                  textAlign: TextAlign.center,
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Connect to a camera to calibrate its color.',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    WfButton(
+                      label: 'Connect camera',
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DiscoveryPage(),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             )
