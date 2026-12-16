@@ -7,7 +7,8 @@ sha=${PLAYBOOK_INPUT_SHA:?}
 # GitHub records pull_request runs under the PR head commit (run.head_sha), not the
 # test merge commit, so look them up by the head SHA verified above.
 runs=$(gh run list --commit "$sha" --event pull_request --limit 100 --json workflowName,status,conclusion,databaseId,createdAt)
-python3 - "$runs" <<'PY'
+set +e
+out=$(python3 - "$runs" <<'PY'
 import json
 import sys
 runs = sorted(json.loads(sys.argv[1]), key=lambda r: r['createdAt'], reverse=True)
@@ -17,7 +18,16 @@ if not ci or ci['status'] != 'completed':
     print(json.dumps({'summary': 'Waiting for ci Actions run'}))
     sys.exit(75)
 if ci['conclusion'] != 'success':
-    print(json.dumps({'summary': 'ci Actions run failed; inspect run ' + str(ci['databaseId'])}))
-    sys.exit(1)
+    print(ci['databaseId'])
+    sys.exit(3)
 print(json.dumps({'summary': 'CI Actions run passed'}))
 PY
+)
+rc=$?
+set -e
+if [ "$rc" = 3 ]; then
+  jq -cn --arg s "$(bash "$(dirname "$0")/ci-failure.sh" "${PLAYBOOK_INPUT_BASE:-development}" "$out")" '{summary: $s}'
+  exit 1
+fi
+printf '%s\n' "$out"
+exit "$rc"
