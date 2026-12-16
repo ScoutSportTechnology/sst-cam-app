@@ -11,19 +11,19 @@ SCRIPTS = Path(__file__).parent
 
 
 class PrTests(unittest.TestCase):
-    def run_wait(self, paths, runs, base="development", head="abc", merge="merge-sha"):
+    def run_wait(self, paths, runs, base="development", head="abc", merge="merge-sha", runs_sha="abc"):
         with tempfile.TemporaryDirectory() as temp:
             gh = Path(temp, "gh")
             gh.write_text("#!/usr/bin/env bash\ncase \"$1 $2\" in\n"
                           "'pr view') if [[ \"$*\" == *potentialMergeCommit* ]]; then echo \"$MERGE_SHA\"; else echo \"$HEAD_SHA\"; fi;;\n"
                           "'pr diff') echo \"$DIFF_PATHS\";;\n"
-                          "'run list') echo \"$RUNS\";;\nesac\n")
+                          "'run list') if [[ \" $* \" == *\" --commit $RUNS_SHA \"* ]]; then echo \"$RUNS\"; else echo '[]'; fi;;\nesac\n")
             gh.chmod(0o755)
             env = dict(os.environ, PATH=f"{temp}:{os.environ['PATH']}",
                        PLAYBOOK_INPUT_PR_URL="https://example.test/pull/1",
                        PLAYBOOK_INPUT_SHA="abc", PLAYBOOK_INPUT_BASE=base,
                        DIFF_PATHS=paths, RUNS=json.dumps(runs),
-                       HEAD_SHA=head, MERGE_SHA=merge)
+                       HEAD_SHA=head, MERGE_SHA=merge, RUNS_SHA=runs_sha)
             return subprocess.run([SCRIPTS / "wait-ci.sh"], cwd=temp, env=env,
                                   capture_output=True, text=True, check=False)
 
@@ -35,6 +35,13 @@ class PrTests(unittest.TestCase):
         runs = [{"workflowName": "ci", "status": "completed", "conclusion": "success",
                  "databaseId": 1, "createdAt": "2026-01-01T00:00:00Z"}]
         result = self.run_wait("docs/readme.md", runs)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_finds_pull_request_run_by_head_sha(self):
+        # GitHub files pull_request runs under the PR head commit, not the merge commit.
+        runs = [{"workflowName": "ci", "status": "completed", "conclusion": "success",
+                 "databaseId": 1, "createdAt": "2026-01-01T00:00:00Z"}]
+        result = self.run_wait("lib/main.dart", runs, runs_sha="abc", merge="merge-sha")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_code_pr_waits_for_ci(self):
