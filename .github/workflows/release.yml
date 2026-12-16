@@ -83,7 +83,7 @@ jobs:
     with:
       tag: ${{ needs.version.outputs.tag }}
       prerelease: true
-      notes: "${{ github.ref_name == 'development' && '' || 'Prerelease for hardware sign-off: production + developer APK.' }}"
+      notes: "${{ github.ref_name != 'development' && 'Prerelease for hardware sign-off: production + developer APK.' || '' }}"
     permissions:
       contents: write
       packages: read
