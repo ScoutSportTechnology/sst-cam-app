@@ -32,6 +32,7 @@ on:
 
 permissions:
   contents: write
+  packages: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -85,6 +86,7 @@ jobs:
       notes: "${{ github.ref_name == 'development' && '' || 'Prerelease for hardware sign-off: production + developer APK.' }}"
     permissions:
       contents: write
+      packages: read
     secrets: inherit
 
   promote:
