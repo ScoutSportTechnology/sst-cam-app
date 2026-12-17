@@ -7,6 +7,25 @@ and `test` skip docs-only PRs and PRs to `main` (a skipped job satisfies the
 required check). No release APK is built in a PR; `compile` produces a debug
 APK only. Run `just ci` locally before opening a PR.
 
+## App image and build caches
+
+`.github/workflows/app-image.yml` publishes the image pinned by
+`app-image/VERSION` and `.devcontainer/docker-compose.yml`. The image installs
+Android CMake 3.22.1 and resolves debug-dev and release-stage Gradle dependencies
+at build time, retaining the Gradle wrapper and dependency caches in
+`/home/vscode/.gradle-seed`. The `ci.yml` and `publish.yml` jobs bind
+`.ci-cache/gradle` over the build user's Gradle home; before each build they copy
+the seed into an empty mount, leaving an existing cache untouched. This is
+intended to avoid the known SDK and Kotlin downloads on a fresh runner, but
+changed dependencies or Flutter SDK versions can still require network access.
+
+When a Dockerfile or build input changes, bump `app-image/VERSION` and the compose
+image tag together. The image recipe hash includes the Android, assets, library,
+proto and seed-script inputs; CI checks the tag and recipe label before running
+build jobs. Publish the new image before depending on its tag in CI. For a fresh
+cache check, run both build variants with separate empty Gradle mounts and inspect
+logs for SDK component installs and Gradle artifact downloads.
+
 `release.yml` handles pushes to `development` (alpha), `release/**` (beta/rc),
 and `main` (promote the last rc without rebuilding). A release-branch dispatch
 with `to: rc` promotes the latest beta after hardware sign-off. It calls

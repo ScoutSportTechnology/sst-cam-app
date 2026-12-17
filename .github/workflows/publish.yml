@@ -81,7 +81,10 @@ jobs:
           docker run --rm --user root -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache \
             "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" bash -c \
             'cp -a /home/vscode/.pub-cache-seed/. /home/vscode/.pub-cache/ && chown -R vscode:vscode /home/vscode/.pub-cache'
-          docker run --rm --user root -e HOME=/home/vscode -v "$PWD":/workspaces/sst-cam-app -w /workspaces/sst-cam-app \
+          docker run --rm --user root -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
+            "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" \
+            bash /home/vscode/.gradle-seed/seed-gradle-cache.sh /home/vscode/.gradle-seed /home/vscode/.gradle
+          docker run --rm --user root -e HOME=/home/vscode -e GRADLE_USER_HOME=/home/vscode/.gradle -v "$PWD":/workspaces/sst-cam-app -w /workspaces/sst-cam-app \
             -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
             -e TAG -e CHANNEL -e ANDROID_KEYSTORE_BASE64 -e ANDROID_KEY_ALIAS -e ANDROID_KEY_PASSWORD -e ANDROID_STORE_PASSWORD \
             -e GIT_CONFIG_COUNT=3 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspaces/sst-cam-app \
