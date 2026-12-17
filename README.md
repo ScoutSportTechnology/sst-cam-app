@@ -105,8 +105,13 @@ APK, while `just ci` is the local pre-PR gate. `release.yml` resolves alpha,
 beta, and rc tags and calls `publish.yml` for release APKs. `main` only
 promotes the last rc; it never rebuilds. Alpha publishes a **developer** APK
 (`stage` flavor, `APP_ENV=stage`); beta/rc also publish a **production** APK
-(`prod` flavor, `APP_ENV=prod`), both from `lib/main.dart`. See
-[`AGENTS.md`](AGENTS.md) and `docs/ci/` for release procedures.
+(`prod` flavor, `APP_ENV=prod`), both from `lib/main.dart`.
+
+The pinned [app image](app-image/VERSION) includes Android CMake and Gradle
+dependencies for debug-dev and release-stage builds. CI and publishing seed an
+empty mounted Gradle cache from it; new dependencies can still require network
+access. See [`docs/ci/rulesets.md`](docs/ci/rulesets.md) for image update steps
+and [`AGENTS.md`](AGENTS.md) for release procedures.
 
 ---
 
