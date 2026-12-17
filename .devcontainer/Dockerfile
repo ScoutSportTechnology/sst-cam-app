@@ -32,7 +32,7 @@ RUN mkdir -p ${ANDROID_SDK_ROOT}/cmdline-tools \
 
 # Accept Android SDK licenses and install necessary components
 RUN yes | ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --licenses && \
-    ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "ndk;${ANDROID_NDK_VERSION}" "platform-tools" "platforms;android-34" "platforms;android-35" "platforms;${ANDROID_PLATFORM_VERSION}"
+    ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "cmake;3.22.1" "ndk;${ANDROID_NDK_VERSION}" "platform-tools" "platforms;android-34" "platforms;android-35" "platforms;${ANDROID_PLATFORM_VERSION}"
 
 # Download and install Flutter
 RUN mkdir -p ${FLUTTER_SDK_ROOT} \
@@ -99,6 +99,21 @@ RUN curl -fsSL https://github.com/casey/just/releases/download/1.59.0/just-1.59.
 USER vscode
 
 COPY --chown=vscode:vscode pubspec.yaml pubspec.lock /tmp/app/
-RUN cd /tmp/app && flutter pub get && dart pub global activate protoc_plugin 21.1.2 \
-    && rm -rf /tmp/app
+RUN cd /tmp/app && flutter pub get && dart pub global activate protoc_plugin 21.1.2
 RUN cp -a /home/vscode/.pub-cache /home/vscode/.pub-cache-seed
+
+# Resolve the real debug and release graphs; source/APKs stay out of the image.
+RUN --mount=type=bind,source=.,target=/tmp/app-source,ro \
+    cp -a /tmp/app-source/android /tmp/app-source/lib /tmp/app-source/assets /tmp/app-source/proto /tmp/app/ \
+    && cd /tmp/app \
+    && mkdir -p lib/models/proto \
+    && protoc --dart_out=lib/models/proto -I proto proto/*.proto \
+    && flutter build apk --debug --flavor dev --dart-define=APP_ENV=dev \
+    && flutter build apk --release --flavor stage --dart-define=APP_ENV=stage --target-platform android-arm64 \
+    && mkdir -p /home/vscode/.gradle-seed/caches \
+    && cp -a /home/vscode/.gradle/caches/modules-2 /home/vscode/.gradle-seed/caches/ \
+    && cp -a /home/vscode/.gradle/wrapper /home/vscode/.gradle-seed/ \
+    && find /home/vscode/.gradle-seed \( -name '*.lock' -o -name gc.properties \) -delete \
+    && rm -rf /tmp/app /home/vscode/.gradle
+COPY --chown=vscode:vscode scripts/ci/seed-gradle-cache.sh /home/vscode/.gradle-seed/seed-gradle-cache.sh
+RUN chmod +x /home/vscode/.gradle-seed/seed-gradle-cache.sh

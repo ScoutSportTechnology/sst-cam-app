@@ -53,7 +53,7 @@ jobs:
           tag="$(tr -d '[:space:]' < app-image/VERSION)"
           dev="$(sed -n 's#^    image: ghcr.io/scoutsporttechnology/sst-cam-app-devcontainer:\([^ ]*\).*#\1#p' .devcontainer/docker-compose.yml)"
           test "$tag" = "$dev"
-          recipe="$(git ls-files -s .devcontainer/Dockerfile .devcontainer/devcontainer.json pubspec.yaml pubspec.lock android/gradle/wrapper/gradle-wrapper.properties | sha256sum | cut -d' ' -f1)"
+          recipe="$(git ls-files -s .devcontainer/Dockerfile .devcontainer/devcontainer.json .dockerignore pubspec.yaml pubspec.lock android assets lib proto scripts/ci/seed-gradle-cache.sh | sha256sum | cut -d' ' -f1)"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
@@ -101,6 +101,9 @@ jobs:
               "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" bash -c \
               'cp -a /home/vscode/.pub-cache-seed/. /home/vscode/.pub-cache/ && chown -R vscode:vscode /home/vscode/.pub-cache'
           fi
+          docker run --rm --user root -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
+            "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" \
+            bash /home/vscode/.gradle-seed/seed-gradle-cache.sh /home/vscode/.gradle-seed /home/vscode/.gradle
           docker run --rm --user root -e HOME=/home/vscode -v "$PWD":/workspaces/sst-cam-app -v "$PWD":"$PWD" -v "$(git rev-parse --path-format=absolute --git-common-dir)":"$(git rev-parse --path-format=absolute --git-common-dir)":ro -w /workspaces/sst-cam-app \
             -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
             -e BASE -e GIT_CONFIG_COUNT=3 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspaces/sst-cam-app \
@@ -139,6 +142,9 @@ jobs:
               "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" bash -c \
               'cp -a /home/vscode/.pub-cache-seed/. /home/vscode/.pub-cache/ && chown -R vscode:vscode /home/vscode/.pub-cache'
           fi
+          docker run --rm --user root -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
+            "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" \
+            bash /home/vscode/.gradle-seed/seed-gradle-cache.sh /home/vscode/.gradle-seed /home/vscode/.gradle
           docker run --rm --user root -e HOME=/home/vscode -v "$PWD":/workspaces/sst-cam-app -v "$PWD":"$PWD" -v "$(git rev-parse --path-format=absolute --git-common-dir)":"$(git rev-parse --path-format=absolute --git-common-dir)":ro -w /workspaces/sst-cam-app \
             -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
             -e GIT_CONFIG_COUNT=3 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspaces/sst-cam-app \
@@ -177,6 +183,9 @@ jobs:
               "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" bash -c \
               'cp -a /home/vscode/.pub-cache-seed/. /home/vscode/.pub-cache/ && chown -R vscode:vscode /home/vscode/.pub-cache'
           fi
+          docker run --rm --user root -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
+            "${IMAGE}:$(tr -d '[:space:]' < app-image/VERSION)" \
+            bash /home/vscode/.gradle-seed/seed-gradle-cache.sh /home/vscode/.gradle-seed /home/vscode/.gradle
           docker run --rm --user root -e HOME=/home/vscode -v "$PWD":/workspaces/sst-cam-app -v "$PWD":"$PWD" -v "$(git rev-parse --path-format=absolute --git-common-dir)":"$(git rev-parse --path-format=absolute --git-common-dir)":ro -w /workspaces/sst-cam-app \
             -v "$PWD/.ci-cache/pub":/home/vscode/.pub-cache -v "$PWD/.ci-cache/gradle":/home/vscode/.gradle \
             -e GIT_CONFIG_COUNT=3 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/workspaces/sst-cam-app \

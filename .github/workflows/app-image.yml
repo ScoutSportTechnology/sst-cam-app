@@ -8,7 +8,12 @@ on:
       - 'app-image/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
-      - 'android/gradle/wrapper/gradle-wrapper.properties'
+      - 'android/**'
+      - 'assets/**'
+      - 'lib/**'
+      - 'proto/**'
+      - 'scripts/ci/seed-gradle-cache.sh'
+      - '.dockerignore'
       - '.github/workflows/app-image.yml'
   workflow_dispatch:
 
@@ -29,6 +34,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - id: ver
         run: |
           set -euo pipefail
@@ -37,7 +44,7 @@ jobs:
             echo "::error::Invalid app-image/VERSION: ${version}"
             exit 1
           fi
-          recipe="$(git ls-files -s .devcontainer/Dockerfile .devcontainer/devcontainer.json pubspec.yaml pubspec.lock android/gradle/wrapper/gradle-wrapper.properties | sha256sum | cut -d' ' -f1)"
+          recipe="$(git ls-files -s .devcontainer/Dockerfile .devcontainer/devcontainer.json .dockerignore pubspec.yaml pubspec.lock android assets lib proto scripts/ci/seed-gradle-cache.sh | sha256sum | cut -d' ' -f1)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
