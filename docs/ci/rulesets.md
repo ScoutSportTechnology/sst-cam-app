@@ -23,12 +23,14 @@ restored cache. Their root-run build containers explicitly set
 intended to avoid the known SDK and Kotlin downloads on a fresh runner, but
 changed dependencies or Flutter SDK versions can still require network access.
 
-When a Dockerfile or build input changes, bump `app-image/VERSION` and the compose
-image tag together. The image recipe hash includes the Android, assets, library,
-proto and seed-script inputs; CI checks the tag and recipe label before running
-build jobs. Publish the new image before depending on its tag in CI. For a fresh
-cache check, run both build variants with separate empty Gradle mounts and inspect
-logs for SDK component installs and Gradle artifact downloads.
+When a Dockerfile or dependency input changes, bump `app-image/VERSION` and the
+compose image tag together. The image recipe hash covers the Dockerfile, seed
+scripts, pubspec manifests, Android Gradle configuration and `.dockerignore`;
+app source, assets and the proto gitlink are excluded because their changes do
+not change the dependency cache. CI checks the tag and recipe label before
+running build jobs. Publish the new image before depending on its tag in CI.
+For a fresh cache check, run both build variants with separate empty Gradle
+mounts and inspect logs for SDK component installs and Gradle artifact downloads.
 
 `release.yml` handles pushes to `development` (alpha), `release/**` (beta/rc),
 and `main` (promote the last rc without rebuilding). A release-branch dispatch
