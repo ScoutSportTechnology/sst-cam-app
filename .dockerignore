@@ -1,6 +1,8 @@
 **
 !pubspec.yaml
 !pubspec.lock
+!.devcontainer/
+!.devcontainer/gradle-seed.init.gradle
 !scripts/
 !scripts/ci/
 !scripts/ci/seed-gradle-cache.sh

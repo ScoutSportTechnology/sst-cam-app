@@ -103,16 +103,19 @@ RUN cd /tmp/app && flutter pub get && dart pub global activate protoc_plugin 21.
 RUN cp -a /home/vscode/.pub-cache /home/vscode/.pub-cache-seed
 
 # Resolve the real debug and release graphs; source/APKs stay out of the image.
+COPY --chown=vscode:vscode .devcontainer/gradle-seed.init.gradle /home/vscode/.gradle/init.d/seed.init.gradle
 RUN --mount=type=bind,source=.,target=/tmp/app-source,ro \
-    cp -a /tmp/app-source/android /tmp/app-source/lib /tmp/app-source/assets /tmp/app-source/proto /tmp/app/ \
+    export GRADLE_OPTS='-Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000 -Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000' \
+    && cp -a /tmp/app-source/android /tmp/app-source/lib /tmp/app-source/assets /tmp/app-source/proto /tmp/app/ \
     && cd /tmp/app \
     && mkdir -p lib/models/proto \
     && protoc --dart_out=lib/models/proto -I proto proto/*.proto \
     && flutter build apk --debug --flavor dev --dart-define=APP_ENV=dev \
     && flutter build apk --release --flavor stage --dart-define=APP_ENV=stage --target-platform android-arm64 \
+    && (cd android && ./gradlew --stop) \
     && mkdir -p /home/vscode/.gradle-seed/caches \
     && cp -a /home/vscode/.gradle/caches/modules-2 /home/vscode/.gradle-seed/caches/ \
-    && cp -a /home/vscode/.gradle/wrapper /home/vscode/.gradle-seed/ \
+    && cp -a /home/vscode/.gradle/wrapper /home/vscode/.gradle/init.d /home/vscode/.gradle-seed/ \
     && find /home/vscode/.gradle-seed \( -name '*.lock' -o -name gc.properties \) -delete \
     && rm -rf /tmp/app /home/vscode/.gradle
 COPY --chown=vscode:vscode scripts/ci/seed-gradle-cache.sh /home/vscode/.gradle-seed/seed-gradle-cache.sh
