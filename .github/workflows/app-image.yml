@@ -5,14 +5,14 @@ on:
     paths:
       - '.devcontainer/Dockerfile'
       - '.devcontainer/gradle-seed.init.gradle'
-      - '.devcontainer/devcontainer.json'
-      - 'app-image/**'
+      - 'app-image/VERSION'
       - 'pubspec.yaml'
       - 'pubspec.lock'
-      - 'android/**'
-      - 'assets/**'
-      - 'lib/**'
-      - 'proto/**'
+      - 'android/settings.gradle.kts'
+      - 'android/build.gradle.kts'
+      - 'android/app/build.gradle.kts'
+      - 'android/gradle.properties'
+      - 'android/gradle/wrapper/gradle-wrapper.properties'
       - 'scripts/ci/seed-gradle-cache.sh'
       - '.dockerignore'
       - '.github/workflows/app-image.yml'
@@ -45,7 +45,7 @@ jobs:
             echo "::error::Invalid app-image/VERSION: ${version}"
             exit 1
           fi
-          recipe="$(git ls-files -s .devcontainer/Dockerfile .devcontainer/gradle-seed.init.gradle .devcontainer/devcontainer.json .dockerignore pubspec.yaml pubspec.lock android assets lib proto scripts/ci/seed-gradle-cache.sh | sha256sum | cut -d' ' -f1)"
+          recipe="$(git ls-files -s .devcontainer/Dockerfile .devcontainer/gradle-seed.init.gradle .dockerignore pubspec.yaml pubspec.lock android/settings.gradle.kts android/build.gradle.kts android/app/build.gradle.kts android/gradle.properties android/gradle/wrapper/gradle-wrapper.properties scripts/ci/seed-gradle-cache.sh | sha256sum | cut -d' ' -f1)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "recipe=$recipe" >> "$GITHUB_OUTPUT"
       - uses: docker/login-action@v3
