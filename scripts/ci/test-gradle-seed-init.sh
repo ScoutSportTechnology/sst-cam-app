@@ -14,6 +14,11 @@ import org.gradle.api.initialization.resolve.RepositoriesMode
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
 }
+gradle.settingsEvaluated { settings ->
+    def pluginRepositories = settings.pluginManagement.repositories.collect { it.url.toString() }
+    assert pluginRepositories.contains('https://maven-central.storage-download.googleapis.com/maven2/')
+    assert pluginRepositories.contains('https://plugins.gradle.org/m2')
+}
 rootProject.name = 'seed-init-test'
 GRADLE
 cat > "$tmp/build/build.gradle" <<'GRADLE'
