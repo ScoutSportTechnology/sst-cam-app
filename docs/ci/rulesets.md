@@ -13,10 +13,13 @@ APK only. Run `just ci` locally before opening a PR.
 `app-image/VERSION` and `.devcontainer/docker-compose.yml`. The image installs
 Android CMake 3.22.1 and resolves debug-dev and release-stage Gradle dependencies
 at build time, retaining the Gradle wrapper, dependency caches, and an init
-script preferring the Google-hosted Maven Central mirror in
-`/home/vscode/.gradle-seed`. The `ci.yml` and `publish.yml` jobs bind
-`.ci-cache/gradle` over the build user's Gradle home; before each build they copy
-the seed into an empty mount, without overwriting a restored cache. This is
+script that adds a Google-hosted Maven Central mirror to settings-level
+repositories in `/home/vscode/.gradle-seed`. It does not add project-level
+repositories: Flutter's included build rejects those. The `ci.yml` and
+`publish.yml` jobs bind `.ci-cache/gradle` over the build user's Gradle home;
+before each build they copy the seed into an empty mount, without overwriting a
+restored cache. Their root-run build containers explicitly set
+`GRADLE_USER_HOME=/home/vscode/.gradle` so Gradle uses that mount. This is
 intended to avoid the known SDK and Kotlin downloads on a fresh runner, but
 changed dependencies or Flutter SDK versions can still require network access.
 
