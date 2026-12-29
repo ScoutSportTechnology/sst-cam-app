@@ -1,9 +1,9 @@
 ---
 type: fix
 title: Seed Android build dependencies in the CI image
-updated: 2026-12-21
+updated: 2026-12-29
 tags: [ci, android, gradle]
-resource: [.devcontainer/Dockerfile, .devcontainer/gradle-seed.init.gradle, .devcontainer/docker-compose.yml, app-image/VERSION, scripts/ci/seed-gradle-cache.sh, .github/workflows/ci.yml, .github/workflows/app-image.yml, .github/workflows/publish.yml, https://github.com/ScoutSportTechnology/sst-cam-app/pull/66]
+resource: [.devcontainer/Dockerfile, .devcontainer/gradle-seed.init.gradle, .devcontainer/docker-compose.yml, .dockerignore, app-image/VERSION, scripts/ci/seed-gradle-cache.sh, scripts/ci/test-seed-gradle-cache.sh, scripts/ci/test-gradle-seed-init.sh, scripts/ci/test-app-image-recipe.sh, .github/workflows/ci.yml, .github/workflows/app-image.yml, .github/workflows/publish.yml, https://github.com/ScoutSportTechnology/sst-cam-app/pull/66]
 ---
 
 PR #66's compile job failed twice on fresh runners: Gradle tried installing Android CMake 3.22.1 and fetching Kotlin plugin dependencies from the network. A retry passed only after these downloads succeeded. The image now installs CMake and builds the debug-dev and release-stage variants once to populate Gradle's dependency cache and wrapper distribution. It retains only those portable cache directories under `/home/vscode/.gradle-seed`, not the temporary app sources or APKs.
