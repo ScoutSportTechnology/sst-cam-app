@@ -11,7 +11,7 @@ SCRIPTS = Path(__file__).parent
 
 
 class PrTests(unittest.TestCase):
-    def run_wait(self, paths, runs, base="development", head="abc", merge="merge-sha", runs_sha="abc"):
+    def run_wait(self, paths, runs, base="development", head="abc", merge="merge-sha", runs_sha="abc", older=""):
         with tempfile.TemporaryDirectory() as temp:
             gh = Path(temp, "gh")
             gh.write_text("#!/usr/bin/env bash\ncase \"$1 $2\" in\n"
@@ -19,10 +19,15 @@ class PrTests(unittest.TestCase):
                           "'pr diff') echo \"$DIFF_PATHS\";;\n"
                           "'run list') if [[ \" $* \" == *\" --commit $RUNS_SHA \"* ]]; then echo \"$RUNS\"; else echo '[]'; fi;;\nesac\n")
             gh.chmod(0o755)
+            # Only the commit in $OLDER_SHA is an ancestor of the PR's sha.
+            git = Path(temp, "git")
+            git.write_text("#!/usr/bin/env bash\n"
+                           "[ \"$*\" = \"merge-base --is-ancestor $OLDER_SHA abc\" ]\n")
+            git.chmod(0o755)
             env = dict(os.environ, PATH=f"{temp}:{os.environ['PATH']}",
                        PLAYBOOK_INPUT_PR_URL="https://example.test/pull/1",
                        PLAYBOOK_INPUT_SHA="abc", PLAYBOOK_INPUT_BASE=base,
-                       DIFF_PATHS=paths, RUNS=json.dumps(runs),
+                       OLDER_SHA=older, DIFF_PATHS=paths, RUNS=json.dumps(runs),
                        HEAD_SHA=head, MERGE_SHA=merge, RUNS_SHA=runs_sha)
             return subprocess.run([SCRIPTS / "wait-ci.sh"], cwd=temp, env=env,
                                   capture_output=True, text=True, check=False)
@@ -80,7 +85,17 @@ class PrTests(unittest.TestCase):
 
     def test_rejects_changed_head_even_for_docs(self):
         result = self.run_wait("docs/readme.md", [], head="other")
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("PR head changed", result.stdout)
+
+    def test_waits_while_github_still_shows_the_previous_head(self):
+        # Right after a push GitHub can return the old head for a moment.
+        result = self.run_wait("lib/main.dart", [], head="old", older="old")
+        self.assertEqual(result.returncode, 75, result.stdout + result.stderr)
+
+    def test_waits_when_github_does_not_answer(self):
+        result = self.run_wait("lib/main.dart", [], head="")
+        self.assertEqual(result.returncode, 75, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

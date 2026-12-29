@@ -2,7 +2,17 @@
 set -euo pipefail
 url=${PLAYBOOK_INPUT_PR_URL:?}
 sha=${PLAYBOOK_INPUT_SHA:?}
-[ "$(gh pr view "$url" --json headRefOid --jq .headRefOid)" = "$sha" ] || { echo '{"summary":"PR head changed since checks; rebuild and reopen"}'; exit 1; }
+head=$(gh pr view "$url" --json headRefOid --jq .headRefOid) || head=
+if [ "$head" != "$sha" ]; then
+  # Right after a push GitHub can still return the previous head: an older commit of this
+  # branch means wait. Any other commit was pushed by someone else.
+  if [ -z "$head" ] || git merge-base --is-ancestor "$head" "$sha" 2>/dev/null; then
+    echo '{"summary":"Waiting for GitHub to show the pushed commit"}'
+    exit 75
+  fi
+  echo '{"summary":"PR head changed since checks; rebuild and reopen"}'
+  exit 1
+fi
 # CI lint runs even for docs-only PRs; compile/test may be skipped.
 # GitHub records pull_request runs under the PR head commit (run.head_sha), not the
 # test merge commit, so look them up by the head SHA verified above.
