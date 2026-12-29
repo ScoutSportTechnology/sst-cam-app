@@ -6,7 +6,7 @@
 
 services:
   app:
-    image: ghcr.io/scoutsporttechnology/sst-cam-app-devcontainer:flutter_3.41.9-android_36-v1
+    image: ghcr.io/scoutsporttechnology/sst-cam-app-devcontainer:flutter_3.41.9-android_36-v2
     platform: linux/amd64
     stdin_open: true
     tty: true

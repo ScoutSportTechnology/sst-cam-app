@@ -1,0 +1,7 @@
+// Prefer the Google-hosted Maven Central mirror while populating the image cache.
+def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories.maven { url = mirror }
+    settings.pluginManagement.repositories.gradlePluginPortal()
+    settings.dependencyResolutionManagement.repositories.maven { url = mirror }
+}
